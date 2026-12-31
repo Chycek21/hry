@@ -94,8 +94,8 @@ function connect(){
     const c=conn=p.connect('rvacka-cz-'+code,{serialization:'json',metadata:{id:me}});
     c.on('open',()=>{if(c!==conn)return;clearTimeout(retry);live=true;seen=Date.now();status('Připojeno');send();});
     c.on('data',d=>{if(c!==conn||!d)return;seen=Date.now();
-      if(d.n)status('Připojeno – hráč '+d.n);
-      if(d.full){conn=null;peer=null;p.destroy();return fail('Hra už má dva mobily.');}
+      if(d.n){status('Připojeno – hráč '+d.n);top_.style.background=['#d8433b','#2f6fd0','#6b7299','#c4487f'][d.n-1]||'';}
+      if(d.full){conn=null;peer=null;p.destroy();return fail('Hra už má čtyři hráče.');}
       if(d.v&&navigator.vibrate)navigator.vibrate(d.v);});
     c.on('close',()=>{if(c===conn)again();});
   });

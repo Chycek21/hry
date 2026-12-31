@@ -1,6 +1,6 @@
 # Balónková rvačka
 
-Retro hra do prohlížeče pro 1–2 hráče: https://chycek21.github.io/rvacka/
+Retro hra do prohlížeče pro 1–4 hráče: https://chycek21.github.io/rvacka/
 
 - **Ovladač:** páčka/křížek do stran, ✕ mávnutí, □ automatické mávání, Options pauza
 - **Mobil:** v menu „Mobil jako ovladač“, naskenovat QR kód (spojení přes síť, bez Bluetooth)
