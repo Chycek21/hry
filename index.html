@@ -11,7 +11,7 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 #box{position:absolute;overflow:hidden}
 #box canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 #touch{display:none;position:absolute;left:0;right:0;bottom:0;padding:16px;justify-content:space-between;align-items:flex-end;pointer-events:none}
-#touch.on{display:flex}
+#touch.on{display:flex}#touch.hid{display:none}
 #touch div{display:flex;gap:12px}
 #touch button{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;min-width:72px;height:72px;border:3px solid #ffffff99;border-radius:16px;background:#1b1f4a99;color:#fff;font:inherit;font-size:24px}
 #touch #tf{min-width:128px;background:#d8433b99;font-size:18px}
@@ -35,6 +35,8 @@ const store={get(k,d){try{const v=localStorage.getItem('rvacka.'+k);return v===n
   set(k,v){try{localStorage.setItem('rvacka.'+k,JSON.stringify(v))}catch(e){}}};
 const opt={smooth:store.get('smooth',true),music:store.get('music',true),ff:store.get('ff',true)};
 let hi=store.get('hi',0);
+// #divak = jen zobrazuje hru, která běží na jiném zařízení (vkládá ji ovladac.html)
+const viewer=location.hash==='#divak';
 
 // ───────── Sprity (vlastní kresba) ─────────
 const FOX=`
@@ -272,6 +274,7 @@ function musicTick(){
 
 // ───────── Ovládání: ovladače, klávesnice/TV dálkáč, dotyk ─────────
 const keys={},touch={l:0,r:0,f:0};
+let touchOn=false; // hraje se dotykem přímo na tomhle zařízení
 let anyGo=false,anyBack=false;
 const KP={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d'};
 const code2={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',32:'Space'};
@@ -295,7 +298,7 @@ hold('tl','l');hold('tr','r');hold('tf','f');
 document.getElementById('tm').addEventListener('click',()=>{anyBack=true;});
 let tapFull=false;
 box.addEventListener('pointerdown',e=>{
-  tapFull=false;  wake();if(e.pointerType==='touch')document.getElementById('touch').classList.add('on');
+  tapFull=false;  wake();if(e.pointerType==='touch'&&!viewer)touchOn=true,document.getElementById('touch').classList.add('on');
   const r=box.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*H;
   if(state==='menu'){const i=Math.floor((y-MY+5)/MD);if(i>=0&&i<menu().length){sel=i;tapFull=menu()[i][1]===full;if(!tapFull)anyGo=true;}}
   else if(state!=='play')anyGo=true;
@@ -305,7 +308,7 @@ box.addEventListener('click',()=>{if(tapFull){tapFull=false;full();}});
 let pads=[];
 function readPads(){
   let l=[];try{l=navigator.getGamepads?navigator.getGamepads():[];}catch(e){}
-  pads=[];
+  pads=touchOn?[{local:true,g:{mapping:'touch',buttons:[]},l:!!touch.l,r:!!touch.r,u:false,d:false,f:false,t:!!touch.f,start:false,back:false}]:[];
   for(let i=0;i<l.length;i++){const g=l[i];if(!g||!g.connected)continue;
     pads.push(Object.assign({g},padState(g)));}
   wired=pads.length;const now=performance.now(),run=state==='play'||state==='pause';
@@ -329,11 +332,11 @@ function openPhones(){
   code=code||store.get('code','');
   if(!/^[0-9]{6}$/.test(code))code=String(Math.floor(100000+Math.random()*900000));
   const me=host=new Peer('rvacka-cz-'+code,window.RV_PEER||{});
-  me.on('open',()=>{store.set('code',code);phoneMsg='';qr=window.qrcode(0,'M');qr.addData(LINK+'ovladac.html#'+code);qr.make();});
+  me.on('open',()=>{store.set('code',code);phoneMsg='';qr=window.qrcode(0,'M');qr.addData(LINK+'ovladac.html#'+code+(touchOn?'-hra':''));qr.make();});
   me.on('connection',c=>{
     const id=String(c.metadata&&c.metadata.id||c.peer);
     c.on('open',()=>{const old=links.find(x=>x.id===id);links=links.filter(x=>x!==old).concat({id,c,full:[]});if(old)old.c.close();});
-    c.on('data',d=>{const k=links.find(x=>x.c===c);if(k&&d)accept(k,d.p||{t:d.b|0});});
+    c.on('data',d=>{const k=links.find(x=>x.c===c);if(k&&d)k.view=!!d.w,accept(k,d.p||{t:d.b|0});});
     c.on('close',()=>{const k=links.find(x=>x.c===c);if(!k)return;links=links.filter(x=>x!==k);
       for(const q of phones)if(q.id===k.id){q.live=false;q.bits=0;}});
   });
@@ -366,7 +369,41 @@ function tell(q,m){try{if(q&&q.c&&q.c.open)q.c.send(m);}catch(e){}}
 const number=()=>{for(const k of links){const n={};pads.forEach((p,i)=>{if(p.phone&&p.phone.id===k.id)n[p.phone.key]=i+1;});tell(k,{n,full:k.full});}};
 setInterval(number,1000);
 // zavibruje mobilem hráče i (jen když hraje mobilem)
-function buzz(i,v){const q=pads[mode?i:0];if(q&&q.phone)tell(q.phone,{v,k:q.phone.key});else if(q&&!q.off)padRumble(q.g,v);}
+function buzz(i,v){const q=pads[mode?i:0];if(q&&q.phone)tell(q.phone,{v,k:q.phone.key});else if(q&&q.local){if(navigator.vibrate)navigator.vibrate(v);}else if(q&&!q.off)padRumble(q.g,v);}
+// ───────── Přenos obrazu: hostitel posílá stav hry, ostatní si ho sami vykreslí ─────────
+let fx=[],lastSnap=0,mine=[],gotAt=0,snapTick=0,foeId=0;
+const R1=v=>Math.round(v*10)/10,B1=v=>v?1:0;
+for(const n in sfx){const f=sfx[n];sfx[n]=a=>{if(fx.length<20)fx.push([n,a]);f(a);};}
+function snapshot(){
+  return {k:tick,s:state,h:phase,q:pt,b:banner,g:STAGES.indexOf(st),m:mode,w:team,H:hi,e:sel,a:page,c:np,o:[B1(opt.ff),B1(opt.music),B1(opt.smooth)],
+    P:players.map(p=>[p.i,R1(p.x),R1(p.y),p.mode,B1(p.inv>0),B1(p.wing>0),B1(p.ground),B1(Math.abs(p.vx)>.2),p.bal,p.refill,p.face,p.score,p.wins,p.lives]),
+    F:foes.map(f=>[f.id,R1(f.x),R1(f.y),f.mode,f.tier,B1(f.wing>0),B1(f.ground),B1(Math.abs(f.vx)>.2),f.t,f.t0,f.face]),
+    B:bolts.map(b=>[R1(b.x),R1(b.y)]),U:bubbles.map(b=>[R1(b.x),R1(b.y)]),L:floaters.map(b=>[R1(b.x),R1(b.y),b.c]),
+    T:parts.slice(-50).map(q=>[R1(q.x),R1(q.y),q.s,q.col]),O:pops.map(q=>[R1(q.x),R1(q.y),q.s]),
+    V:vod?[R1(vod.x),R1(vod.up||0)]:0,C:clouds.map(k=>k.ch),D:pads.map(p=>p.off?'-':p.phone?p.phone.key:p.local?'l':'o'),x:fx};
+}
+function broadcast(t){
+  const to=links.filter(k=>k.view&&k.c.open);
+  if(!to.length){fx=[];return;}
+  if(t-lastSnap<30)return;lastSnap=t;const s=snapshot();fx=[];
+  for(const k of to){const ch=k.c.dataChannel;if(ch&&ch.bufferedAmount>60000)continue;tell(k,{s});} // pomalý příjemce snímek vynechá
+}
+function show(s,me,loud){
+  if(loud)for(const[n,a]of s.x)if(sfx[n])sfx[n](a);
+  if(s.k<snapTick&&snapTick-s.k<600)return; // opožděný snímek
+  const al=Math.min(1,(performance.now()-gotAt)/34);
+  const glide=(o,e)=>{e.px=e.x;e.py=e.y;if(o){e.px=o.px+(o.x-o.px)*al;e.py=o.py+(o.y-o.py)*al;if(e.x-e.px>W/2)e.px+=W;else if(e.px-e.x>W/2)e.px-=W;if(Math.abs(e.x-e.px)+Math.abs(e.y-e.py)>60){e.px=e.x;e.py=e.y;}}return e;};
+  gotAt=performance.now();snapTick=s.k;mine=me;
+  state=s.s;phase=s.h;pt=s.q;banner=s.b;mode=s.m;team=s.w;hi=s.H;sel=s.e;page=s.a;np=s.c;opt.ff=!!s.o[0];opt.music=!!s.o[1];
+  if(opt.smooth!==!!s.o[2]){opt.smooth=!!s.o[2];resize(true);}
+  const g=s.g<0?BONUS:STAGES[s.g];if(g!==st){st=g;st.bonus=s.g<0;drawBg();}
+  players=s.P.map(a=>glide(players.find(o=>o.i===a[0]),{kind:'p',i:a[0],x:a[1],y:a[2],mode:a[3],inv:a[4],wing:a[5],ground:!!a[6],vx:a[7],bal:a[8],refill:a[9],face:a[10],score:a[11],wins:a[12],lives:a[13]}));
+  foes=s.F.map(a=>glide(foes.find(o=>o.id===a[0]),{kind:'e',id:a[0],x:a[1],y:a[2],mode:a[3],tier:a[4],wing:a[5],ground:!!a[6],vx:a[7],t:a[8],t0:a[9],face:a[10]}));
+  bolts=s.B.map((a,i)=>glide(bolts[i],{x:a[0],y:a[1]}));bubbles=s.U.map(a=>({x:a[0],y:a[1]}));floaters=s.L.map(a=>({x:a[0],y:a[1],c:a[2]}));
+  parts=s.T.map(a=>({x:a[0],y:a[1],s:a[2],col:a[3]}));pops=s.O.map(a=>({x:a[0],y:a[1],s:a[2]}));
+  vod=s.V?{x:s.V[0],up:s.V[1]}:null;clouds=st.cl.map((a,i)=>({x:a[0],y:a[1],ch:s.C[i]||0}));
+  pads=s.D.map(k=>k==='-'?{off:true}:k==='l'?{local:true}:k==='o'?{}:{phone:{key:k}});
+}
 const edge=(k,v)=>{const p=prev[k];prev[k]=v;return v&&!p;};
 let inp=[{},{},{},{}],nav={};
 function readInput(){
@@ -375,7 +412,7 @@ function readInput(){
   const all=k=>pads.some(p=>p[k]);
   const p1=two?k=>P(0)[k]:all;
   // druhý hráč: druhý ovladač; bez něj klávesy A/D + W
-  inp[0]={l:K('ArrowLeft')||touch.l||p1('l'),r:K('ArrowRight')||touch.r||p1('r'),f:K('ArrowUp')||K('Enter')||p1('f'),t:o(K('Space')||touch.f,p1('t'))};
+  inp[0]={l:K('ArrowLeft')||p1('l'),r:K('ArrowRight')||p1('r'),f:K('ArrowUp')||K('Enter')||p1('f'),t:o(K('Space'),p1('t'))};
   inp[1]={l:K('KeyA')||P(1).l,r:K('KeyD')||P(1).r,f:K('KeyW')||P(1).f,t:K('KeyQ')||P(1).t};
   for(const i of[2,3])inp[i]={l:P(i).l,r:P(i).r,f:P(i).f,t:P(i).t};
   const go=edge('go',all('f')),st=edge('st',all('start'));
@@ -444,7 +481,7 @@ function loadStage(){
     const n=Math.min(7+players.length,st.n+(stageNo/6|0)+players.length-1),pl=st.p.slice(2);
     for(let k=0;k<n;k++){const q=pl[k%pl.length],m=pl.length,cnt=Math.ceil((n-k%m)/m),j=(k/m|0);
       const x=q.x+q.w*(j+1)/(cnt+1),tier=Math.random()<(stageNo-1)*.09?(Math.random()<(stageNo-4)*.08?2:1):0;
-      foes.push({kind:'e',x,y:q.y,px:x,py:q.y,vx:0,vy:0,tier,mode:'pump',t:110+k*22,t0:110+k*22,ground:true,face:x<W/2?1:0,wing:0,cd:0,think:0,dir:0,seed:Math.random()*9});}
+      foes.push({kind:'e',id:++foeId,x,y:q.y,px:x,py:q.y,vx:0,vy:0,tier,mode:'pump',t:110+k*22,t0:110+k*22,ground:true,face:x<W/2?1:0,wing:0,cd:0,think:0,dir:0,seed:Math.random()*9});}
   }
   bonusLeft=bonus?20:0;bonusGot=0;
   phase='ready';pt=110;banner=mode===3?'První tým na 8 bodů':mode===2?'První na 5 bodů':bonus?'Bonus! Praskej balónky':'Kolo '+stageNo;
@@ -687,6 +724,7 @@ function person(e,a){
   if(pl&&e.mode==='live'){const s=Math.sin(tick/18)*.6;
     if(e.bal===2){line(x-4);line(x+4);wspr('b'+bn,x-10,y-28+s);wspr('b'+bn,x+1,y-28-s);}else if(e.bal===1){line(x);wspr('b'+bn,x-4.5,y-28+s);}
     if(e.refill>0&&!e.bal){const k=1-e.refill/REFILL,w=2+k*7,h=2+k*9;rect(x-w/2,y-18-h,w,h,BP[bn].R);rect(x-w/2+w*.2,y-18-h*.8,w*.2,h*.3,'#fff');}}
+  if(pl&&mode&&e.mode==='live'&&mine.includes(e.i)){const Y=y-(e.bal?36:26)+Math.sin(tick/10);for(let k=0;k<4;k++)rect(x-3.5+k,Y+k,7-2*k,1,'#ffe45c');}
   if(!pl&&e.mode==='fly'){line(x);wspr('b'+bn,x-4.5,y-28);}
   if(!pl&&e.mode==='chute')wspr('c'+e.tier,x-9,y-26);
   if(!pl&&e.mode==='pump'){const k=1-e.t/e.t0;f=(tick>>3)%2?'a':'b';const w=2+k*7,h=2+k*9,X=x+(e.face?9:-9);
@@ -745,23 +783,27 @@ function drawMenu(){
   at({kind:'p',i:0,x:74,y:196+y,face:1});at({kind:'p',i:1,x:404,y:194-y,face:0});at({kind:'p',i:2,x:34,y:160-y,face:1});at({kind:'p',i:3,x:446,y:158+y,face:0});
   at({kind:'e',mode:'fly',tier:0,x:112,y:112-y,face:1});at({kind:'e',mode:'fly',tier:2,x:366,y:116+y,face:0});
   text('Rekord '+String(hi).padStart(6,'0'),W/2,247,'#fff',1,'c');
-  text(pads.length?'Ovladače: '+pads.length:'Stiskni tlačítko na ovladači',W/2,260,pads.length?'#8be36b':'#ffb02e',1,'c');
+  const ext=pads.length;
+  text(viewer?'Vybírá se A nebo Start':touchOn&&ext<2?'Klepni na položku':ext?(touchOn?'Hráčů: ':'Ovladače: ')+ext:'Stiskni tlačítko na ovladači',W/2,260,ext?'#8be36b':'#ffb02e',1,'c');
 }
 function drawPhone(){
   c.globalAlpha=.88;rect(0,0,W,H,'#0b0d2e');c.globalAlpha=1;
-  text('Mobil jako ovladač',W/2,16,'#ffe45c',2,'c');
+  text('Připojit mobily',W/2,16,'#ffe45c',2,'c');
   const n=pads.length;
-  if(phoneMsg||!qr)text(phoneMsg||'Připravuju…',W/2,120,'#ffb02e',1,'c');
+  if(viewer)text('Čekáme na další hráče',118,100,'#fff',1,'c');
+  else if(phoneMsg||!qr)text(phoneMsg||'Připravuju…',W/2,120,'#ffb02e',1,'c');
   else{
     const m=qr.getModuleCount(),u=Math.max(1,Math.floor(160*S/(m+8))),z=u*(m+8),X=Math.round(30*S),Y=Math.round(52*S);
     c.fillStyle='#fff';c.fillRect(X,Y,z,z);c.fillStyle='#000';
     for(let i=0;i<m;i++)for(let j=0;j<m;j++)if(qr.isDark(i,j))c.fillRect(X+(j+4)*u,Y+(i+4)*u,u,u);
     const x=214;text('1. Namiř foťák mobilu na kód',x,62);text('2. Klepni na Připojit',x,82);text('3. Další hráči udělají totéž',x,102);
     text('Kód: '+code,x,128,'#7fd8ff',2);
-    for(let i=0;i<4;i++){const q=pads[i],X=x+i%2*126,Y=158+(i>>1)*24;rect(X,Y,120,18,q?'#3f9c4b':'#2c2768');text('Hráč '+(i+1)+': '+(q?q.phone?q.phone.key==='t'?'mobil':'přes mobil':'ovladač':'čekám'),X+7,Y+6,q?PC[i]:'#b9c4ff');}
+  }
+  { const x=214;
+    for(let i=0;i<4;i++){const q=pads[i],X=x+i%2*126,Y=158+(i>>1)*24;rect(X,Y,120,18,q?'#3f9c4b':'#2c2768');text('Hráč '+(i+1)+': '+(q?q.local?viewer?'hostitel':'tady':q.phone?q.phone.key==='t'?'mobil':'přes mobil':'ovladač':'čekám'),X+7,Y+6,q?PC[i]:'#b9c4ff');}
   }
   text('Ovladače jde spárovat i s mobilem',214,212,'#b9c4ff');
-  text(n?'Všichni připojeni? Stiskni A':'Zpět: Enter nebo Křížek',W/2,240,'#fff',1,'c');
+  text(n?touchOn?'Všichni připojeni? Klepni sem':'Všichni připojeni? Stiskni A':'Zpět: Enter nebo Křížek',W/2,240,'#fff',1,'c');
 }
 function drawTest(){
   c.globalAlpha=.8;rect(0,0,W,H,'#0b0d2e');c.globalAlpha=1;
@@ -787,7 +829,11 @@ function resize(force){
   for(const g in glyphs)delete glyphs[g];buildSprites();drawBg();
 }
 addEventListener('resize',resize);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&phase!=='end')state='pause';});
+document.addEventListener('visibilitychange',()=>{if(!viewer&&document.hidden&&state==='play'&&phase!=='end')state='pause';});
+// displej hostitele nesmí za hry zhasnout
+let lock=null;
+setInterval(async()=>{try{if(!viewer&&!lock&&!document.hidden&&(state==='play'||links.length)&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;});}}catch(e){}},3000);
+const touchBox=document.getElementById('touch');
 let last=0,acc=0,slow=0,cnt=0;const DT=1000/60;
 function frame(t){
   requestAnimationFrame(frame);
@@ -795,11 +841,14 @@ function frame(t){
   // když televize nestíhá, sníží se rozlišení
   cnt++;if(d>25)slow++;if(cnt>=180){if(slow>90&&S>2){cap=Math.max(2,Math.floor(S/2));resize();}cnt=slow=0;}
   acc+=d;if(Math.abs(d-DT)<1.2)acc=Math.round(acc/DT)*DT;
+  touchBox.classList.toggle('hid',state==='phone');
+  if(viewer){const e=t-gotAt;tick=snapTick+Math.max(0,Math.min(3,e/DT|0));render(Math.max(0,Math.min(1,e/34)));return;}
   let n=0;while(acc>=DT-.01&&n<5){step();acc-=DT;n++;}if(n===5)acc=0;
+  mine=links.some(k=>k.view)?pads.map((p,i)=>p.local?i:-1).filter(i=>i>=0):[];broadcast(t);
   render(state==='play'?Math.max(0,Math.min(1,n&&acc<1?1:acc/DT)):1);
 }
 resize(true);requestAnimationFrame(frame);
-window.rvacka={get s(){return{team,code,phoneMsg,pads,link:LINK+'ovladac.html#'+code,state,phase,stageNo,S,mode,tick,players,foes,bolts,bubbles,vod,hi,bonusGot}},go(n){stageNo=n;loadStage();},step,get foesRef(){return foes}};
+window.rvacka={show,wake,snapshot,get s(){return{mine,team,code,phoneMsg,pads,link:LINK+'ovladac.html#'+code,state,phase,stageNo,S,mode,tick,players,foes,bolts,bubbles,vod,hi,bonusGot}},go(n){stageNo=n;loadStage();},step,get foesRef(){return foes}};
 }
 </script>
 </body>

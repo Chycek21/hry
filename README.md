@@ -6,6 +6,7 @@ Retro hra do prohlížeče pro 1–4 hráče: https://chycek21.github.io/rvacka/
 - **Ovladač:** páčka/křížek do stran, ✕ mávnutí, □ automatické mávání, Options pauza
 - **Mobil:** v menu „Mobil jako ovladač“, naskenovat QR kód (spojení přes síť, bez Bluetooth)
 - **Ovladače přes mobil:** ovladače spárované s mobilem přes Bluetooth umí mobil přeposílat do hry, každý jako samostatného hráče
+- **Jen na mobilech:** jeden mobil hru spustí a zvolí „Připojit mobily“, ostatní naskenují kód; každý vidí celou hru u sebe
 - **Klávesnice:** hráč 1 šipky + mezerník, hráč 2 A/D + W (Q automaticky), P pauza, F celá obrazovka
 
 Hra je v `index.html`, ovladač pro mobil v `ovladac.html`. Knihovny v `lib/`: PeerJS a qrcode-generator (MIT). Úvodní spojení mobilu se hrou zprostředkuje veřejný server PeerJS.
