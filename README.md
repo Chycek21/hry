@@ -2,6 +2,7 @@
 
 Retro hra do prohlížeče pro 1–4 hráče: https://chycek21.github.io/rvacka/
 
+- **Režimy:** 1 hráč, společně, všichni proti všem, týmy 2 proti 2
 - **Ovladač:** páčka/křížek do stran, ✕ mávnutí, □ automatické mávání, Options pauza
 - **Mobil:** v menu „Mobil jako ovladač“, naskenovat QR kód (spojení přes síť, bez Bluetooth)
 - **Klávesnice:** hráč 1 šipky + mezerník, hráč 2 A/D + W (Q automaticky), P pauza, F celá obrazovka

@@ -295,11 +295,11 @@ document.getElementById('tm').addEventListener('click',()=>{anyBack=true;});
 box.addEventListener('pointerdown',e=>{
   wake();if(e.pointerType==='touch')document.getElementById('touch').classList.add('on');
   const r=box.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*H;
-  if(state==='menu'){const i=Math.floor((y-MY+5)/MD);if(i>=0&&i<menu().length){sel=i;if(i!==8)anyGo=true;}}
+  if(state==='menu'){const i=Math.floor((y-MY+5)/MD);if(i>=0&&i<menu().length){sel=i;if(i!==9)anyGo=true;}}
   else if(state!=='play')anyGo=true;
 });
 // celou obrazovku prohlížeč povolí až po dokončeném klepnutí
-box.addEventListener('click',e=>{const r=box.getBoundingClientRect();if(state==='menu'&&Math.floor(((e.clientY-r.top)/r.height*H-MY+5)/MD)===8)full();});
+box.addEventListener('click',e=>{const r=box.getBoundingClientRect();if(state==='menu'&&Math.floor(((e.clientY-r.top)/r.height*H-MY+5)/MD)===9)full();});
 let pads=[];
 function readPads(){
   let l=[];try{l=navigator.getGamepads?navigator.getGamepads():[];}catch(e){}
@@ -392,22 +392,24 @@ const PIPES=[70,180,300,410];
 // ───────── Stav hry ─────────
 let state='menu',sel=0,mode=0,stageNo=1,st=STAGES[0],players=[],foes=[],bolts=[],bubbles=[],floaters=[],parts=[],pops=[],vod=null,clouds=[];
 let tick=0,phase='ready',pt=0,banner='',stormT=0,bonusLeft=0,bonusGot=0,winner=0;
-const MY=132,MD=12.5;
+const MY=131,MD=11.2;
 let np=2,npAuto=0;
-const menu=()=>['1 hráč','Společně: '+np+' hráči','Souboj: '+np+' hráči','Počet hráčů: '+np,'Mobil jako ovladač','Test ovladačů','Grafika: '+(opt.smooth?'hladká':'pixely'),'Hudba: '+(opt.music?'ano':'ne'),'Celá obrazovka'];
+const menu=()=>['1 hráč','Společně: '+np+' hráči',np>2?'Všichni proti všem':'Souboj: 2 hráči','Týmy: 2 proti '+(np===3?1:2),'Počet hráčů: '+np,'Mobil jako ovladač','Test ovladačů','Grafika: '+(opt.smooth?'hladká':'pixely'),'Hudba: '+(opt.music?'ano':'ne'),'Celá obrazovka'];
+let team=[0,0];const TNAME=['Rudý tým','Modrý tým'];
+const bal=i=>mode===3?i%2:PB[i]; // v týmech mají spoluhráči stejné balónky
 const PNAME=['Rudý lišák','Modrý lišák','Bílý lišák','Růžový lišák'];
 
 const newPlayer=i=>({kind:'p',i,sx:[44,436,82,398][i],score:0,lives:3,wins:0,nextLife:20000});
 function spawn(p){Object.assign(p,{x:p.sx,y:244,px:p.sx,py:244,vx:0,vy:0,bal:2,face:p.i%2?0:1,ground:true,mode:'live',inv:150,cd:0,wing:0,t:0});}
 function startGame(m){
-  mode=m;players=[];for(let i=0;i<(m?np:1);i++)players.push(newPlayer(i));
+  mode=m;team=[0,0];players=[];for(let i=0;i<(m?np:1);i++)players.push(newPlayer(i));
   stageNo=1;sfx.start();loadStage();
 }
 function loadStage(){
   const bonus=mode<2&&stageNo%4===0,i=(stageNo-1-Math.floor(stageNo/4))%STAGES.length;
-  st=bonus?BONUS:STAGES[mode===2?(stageNo-1)%STAGES.length:i];st.bonus=bonus;
+  st=bonus?BONUS:STAGES[mode>1?(stageNo-1)%STAGES.length:i];st.bonus=bonus;
   foes=[];bolts=[];bubbles=[];floaters=[];parts=[];pops=[];vod=null;
-  clouds=st.cl.map(a=>({x:a[0],y:a[1],ch:0}));stormT=mode===2?700:Math.max(600,1300-stageNo*40);
+  clouds=st.cl.map(a=>({x:a[0],y:a[1],ch:0}));stormT=mode>1?700:Math.max(600,1300-stageNo*40);
   for(const p of players)if(p.lives>0)spawn(p);else p.mode='out';
   if(!bonus&&mode<2){
     const n=Math.min(7+players.length,st.n+(stageNo/6|0)+players.length-1),pl=st.p.slice(2);
@@ -416,11 +418,11 @@ function loadStage(){
       foes.push({kind:'e',x,y:q.y,px:x,py:q.y,vx:0,vy:0,tier,mode:'pump',t:110+k*22,t0:110+k*22,ground:true,face:x<W/2?1:0,wing:0,cd:0,think:0,dir:0,seed:Math.random()*9});}
   }
   bonusLeft=bonus?20:0;bonusGot=0;
-  phase='ready';pt=110;banner=mode===2?'První na 5 bodů':bonus?'Bonus! Praskej balónky':'Kolo '+stageNo;
+  phase='ready';pt=110;banner=mode===3?'První tým na 8 bodů':mode===2?'První na 5 bodů':bonus?'Bonus! Praskej balónky':'Kolo '+stageNo;
   state='play';play(bonus?'bonus':'game');drawBg();
 }
 function addScore(p,n,x,y){
-  if(!p||mode===2)return;p.score+=n;pops.push({x,y,s:n,t:55});
+  if(!p||mode>1)return;p.score+=n;pops.push({x,y,s:n,t:55});
   if(p.score>=p.nextLife){p.nextLife+=20000;p.lives++;sfx.life();pops.push({x:p.x,y:p.y-34,s:'+1 život',t:80});}
   if(p.score>hi){hi=p.score;store.set('hi',hi);}
 }
@@ -459,7 +461,9 @@ function kill(p,how){
 }
 function dead(p){ // definitivní konec jednoho života
   p.mode='wait';p.t=90;
-  if(mode===2){// bod dostane, kdo naposledy praskl balónek; ve dvou vždy soupeř, jinak smolař bod ztrácí
+  if(mode===3){ // týmy: lichí hráči proti sudým, bod vždy bere soupeř
+    const t=1-p.i%2;if(phase!=='end'&&++team[t]>=8){winner=t;phase='end';pt=240;banner=TNAME[t]+' vítězí!';play(null);sfx.clear();}}
+  else if(mode===2){// bod dostane, kdo naposledy praskl balónek; ve dvou vždy soupeř, jinak smolař bod ztrácí
     const o=players.length===2?players[1-p.i]:p.by&&tick-p.byT<240?p.by:null;p.by=null;
     if(o)o.wins++;else p.wins=Math.max(0,p.wins-1);
     if(o&&o.wins>=5&&phase!=='end'){winner=o.i;phase='end';pt=240;banner=PNAME[o.i]+' vítězí!';play(null);sfx.clear();}}
@@ -468,7 +472,7 @@ function dead(p){ // definitivní konec jednoho života
 }
 function popPlayer(p,by){
   if(p.inv>0||p.mode!=='live')return false;
-  p.bal--;p.inv=50;if(by){p.by=by;p.byT=tick;}sfx.pop();buzz(p.i,90);burst(p.x,p.y-20,BP[PB[p.i]].R,10,1.3);
+  p.bal--;p.inv=50;if(by){p.by=by;p.byT=tick;}sfx.pop();buzz(p.i,90);burst(p.x,p.y-20,BP[bal(p.i)].R,10,1.3);
   if(p.bal<=0)kill(p,'fall');return true;
 }
 function popFoe(f,p){
@@ -533,10 +537,10 @@ function contacts(){
     for(const b of floaters)if(!b.dead&&Math.abs(dxw(p,b))<13&&b.y>p.y-30&&b.y<p.y+6){b.dead=1;bonusGot++;sfx.pop();burst(b.x,b.y,BP[b.c].R,8,1.2);addScore(p,300,b.x,b.y-8);}
     if(p.inv<=0)for(const b of bolts)if(Math.abs(dxw(p,b))<9&&b.y>p.y-26&&b.y<p.y+2){b.dead=1;kill(p,'zap');}
   }
-  for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j];if(a.mode==='live'&&b.mode==='live'){const d=dxw(a,b);
+  for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j],foe=mode===2||mode===3&&(i+j)%2===1;if(a.mode==='live'&&b.mode==='live'){const d=dxw(a,b);
     if(Math.abs(d)<13&&Math.abs(a.y-b.y)<24){const s=Math.sign(d)||1;
-      if(mode===2&&a.y<b.y-5){popPlayer(b,a);a.vy=-1.1;}
-      else if(mode===2&&b.y<a.y-5){popPlayer(a,b);b.vy=-1.1;}
+      if(foe&&a.y<b.y-5){popPlayer(b,a);a.vy=-1.1;}
+      else if(foe&&b.y<a.y-5){popPlayer(a,b);b.vy=-1.1;}
       else{sfx.bump();if(a.y<b.y-5)a.vy=-1.1;else if(b.y<a.y-5)b.vy=-1.1;}
       a.vx=-s*1.1;b.vx=s*1.1;}}}
 }
@@ -574,12 +578,12 @@ function step(){
   if(state==='menu'){play('title');
     const m=menu();if(nav.u){sel=(sel+m.length-1)%m.length;sfx.move();}if(nav.d){sel=(sel+1)%m.length;sfx.move();}
     const n=Math.min(4,pads.length);if(n!==npAuto){if(n>1)np=n;npAuto=n;} // počet hráčů podle připojených ovladačů
-    if(nav.go){sfx.ok();if(sel<3)startGame(sel);
-      else if(sel===3)np=np>3?2:np+1;
-      else if(sel===4){state='phone';openPhones();}
-      else if(sel===5){state='test';testT=0;}
-      else if(sel===6){opt.smooth=!opt.smooth;store.set('smooth',opt.smooth);resize(true);}
-      else if(sel===7){opt.music=!opt.music;store.set('music',opt.music);}
+    if(nav.go){sfx.ok();if(sel<4){if(sel===3&&np<3)np=4;startGame(sel);}
+      else if(sel===4)np=np>3?2:np+1;
+      else if(sel===5){state='phone';openPhones();}
+      else if(sel===6){state='test';testT=0;}
+      else if(sel===7){opt.smooth=!opt.smooth;store.set('smooth',opt.smooth);resize(true);}
+      else if(sel===8){opt.music=!opt.music;store.set('music',opt.music);}
       else full();}
     return;}
   if(state==='phone'){if(nav.go||nav.back){state='menu';sel=pads.length>1?1:0;}return;}
@@ -608,7 +612,7 @@ function step(){
       if(st.bonus){banner=bonusGot===20?'Všech 20! +10000':'Prasklo '+bonusGot+' z 20';if(bonusGot===20)for(const p of players)if(p.lives>0)addScore(p,10000,p.x,p.y-30);}
       else banner='Kolo hotové';}
   }
-  if(mode===2&&phase==='play'&&tick%3600===0){stageNo++;}
+  if(mode>1&&phase==='play'&&tick%3600===0){stageNo++;}
   if(phase==='clear'&&--pt<=0){stageNo++;loadStage();}
   if(phase==='end'&&(--pt<=0||(pt<170&&nav.go)))toMenu();
 }
@@ -651,7 +655,7 @@ function person(e,a){
   if(pl&&e.mode==='live'&&e.inv>0&&(tick>>2)%2&&state==='play')return;
   let f=e.wing>0||(e.mode==='fall'&&(tick>>2)%2)?'b':'a';
   if(e.ground&&Math.abs(e.vx)>.2){f=(tick>>3)%2?'b':'a';}
-  const bn=pl?PB[e.i]:2+e.tier,line=(x0)=>rect(x0,y-18,.7,6,'#d8d4e8');
+  const bn=pl?bal(e.i):2+e.tier,line=(x0)=>rect(x0,y-18,.7,6,'#d8d4e8');
   if(pl&&e.mode==='live'){const s=Math.sin(tick/18)*.6;
     if(e.bal===2){line(x-4);line(x+4);wspr('b'+bn,x-10,y-28+s);wspr('b'+bn,x+1,y-28-s);}else{line(x);wspr('b'+bn,x-4.5,y-28+s);}}
   if(!pl&&e.mode==='fly'){line(x);wspr('b'+bn,x-4.5,y-28);}
@@ -696,6 +700,7 @@ function render(a){
 function hud(){
   const one=(p,x,y,al)=>{const s=mode===2?p.wins+' b.':String(p.score).padStart(6,'0'),k=BP[PB[p.i]];text(s,x,y,PC[p.i],1,al);
     if(mode<2)for(let i=0;i<Math.min(6,Math.max(0,p.lives-1));i++){const X=al==='r'?x-44-i*8-6:x+44+i*8;rect(X,y,5,5,k.R);rect(X+1,y+5,3,1,k.r);rect(X+1,y+1,1.4,1.4,k.W);}};
+  if(mode===3){text(TNAME[0]+' '+team[0],10,9,PC[0]);text(TNAME[1]+' '+team[1],W-10,9,PC[1],1,'r');return;}
   players.forEach((p,i)=>one(p,i%2?W-10:10,i<2?9:22,i%2?'r':''));
   if(mode<2){text('Rekord '+String(hi).padStart(6,'0'),W/2,9,'#fff',1,'c');}
 }
@@ -764,7 +769,7 @@ function frame(t){
   render(state==='play'?Math.max(0,Math.min(1,n&&acc<1?1:acc/DT)):1);
 }
 resize(true);requestAnimationFrame(frame);
-window.rvacka={get s(){return{code,phoneMsg,pads,link:LINK+'ovladac.html#'+code,state,phase,stageNo,S,mode,tick,players,foes,bolts,bubbles,vod,hi,bonusGot}},go(n){stageNo=n;loadStage();},step,get foesRef(){return foes}};
+window.rvacka={get s(){return{team,code,phoneMsg,pads,link:LINK+'ovladac.html#'+code,state,phase,stageNo,S,mode,tick,players,foes,bolts,bubbles,vod,hi,bonusGot}},go(n){stageNo=n;loadStage();},step,get foesRef(){return foes}};
 }
 </script>
 </body>
