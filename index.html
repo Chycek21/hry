@@ -21,6 +21,7 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch"><div><button id="tl" aria-label="Vlevo">◀</button><button id="tr" aria-label="Vpravo">▶</button></div><button id="tm">Menu</button><button id="tf">Mávat</button></div>
+<script src="lib/pad.js"></script>
 <script>
 {
 'use strict';
@@ -306,14 +307,7 @@ function readPads(){
   let l=[];try{l=navigator.getGamepads?navigator.getGamepads():[];}catch(e){}
   pads=[];
   for(let i=0;i<l.length;i++){const g=l[i];if(!g||!g.connected)continue;
-    const b=n=>{const q=g.buttons[n];return !!q&&(q.pressed||q.value>.5);},x=g.axes[0]||0,y=g.axes[1]||0;
-    const std=g.mapping==='standard';let hx=0,hy=0;
-    // nestandardní mapování: křížek bývá na osách 6/7 nebo jako „hat" na ose 9
-    if(!std&&g.axes.length>7&&Math.abs(g.axes[6])>.5&&Math.abs(g.axes[6])<=1&&g.axes.length===8)hx=g.axes[6];
-    if(!std&&g.axes.length===8&&Math.abs(g.axes[7])>.5)hy=g.axes[7];
-    if(!std&&g.axes.length>9&&Math.abs(g.axes[9])<=1.01){const a=Math.round((g.axes[9]+1)*3.5);hx=a>=1&&a<=3?1:a>=5&&a<=7?-1:0;hy=a===7||a<=1?-1:a>=3&&a<=5?1:0;}
-    pads.push({g,l:x<-.35||hx<0||(std&&b(14)),r:x>.35||hx>0||(std&&b(15)),u:y<-.5||hy<0||(std&&b(12)),d:y>.5||hy>0||(std&&b(13)),
-      f:b(0)||b(1),t:b(2)||b(3)||b(5)||b(7),start:b(9),back:b(8)});}
+    pads.push(Object.assign({g},padState(g)));}
   wired=pads.length;const now=performance.now(),run=state==='play'||state==='pause';
   for(const q of phones){if(!q.live){if(run)pads.push({g:{mapping:'phone',buttons:[]},off:true});continue;} // při hře drží místo, ať se hráči neprohodí
     if(now-q.seen>900)q.bits=0;            // výpadek: nic nezůstane zmáčknuté
@@ -323,7 +317,7 @@ function readPads(){
 }
 const prev={};
 // ───────── Mobil jako ovladač (přímé spojení po síti, bez Bluetooth) ─────────
-let phones=[],wired=0,host=null,code='',phoneMsg='',qr=null;
+let phones=[],links=[],wired=0,host=null,code='',phoneMsg='',qr=null;
 const LINK=location.protocol==='file:'?'https://chycek21.github.io/rvacka/':location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
 function script(src,ok){const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{phoneMsg='Nepodařilo se načíst spojení';};document.head.appendChild(e);}
 function openPhones(){
@@ -338,27 +332,41 @@ function openPhones(){
   me.on('open',()=>{store.set('code',code);phoneMsg='';qr=window.qrcode(0,'M');qr.addData(LINK+'ovladac.html#'+code);qr.make();});
   me.on('connection',c=>{
     const id=String(c.metadata&&c.metadata.id||c.peer);
-    c.on('open',()=>{
-      let q=phones.find(x=>x.id===id);
-      if(!q){q={id};
-        if(state!=='play'&&state!=='pause')phones=phones.filter(x=>x.live);
-        if(phones.length+wired<4)phones.push(q);
-        else{const k=phones.findIndex(x=>!x.live);if(k<0){c.send({full:1});setTimeout(()=>c.close(),500);return;}phones[k]=q;}}
-      const old=q.c;q.c=c;q.live=true;q.bits=q.latch=0;q.seen=performance.now();if(old&&old!==c)old.close();sfx.life();
-      number();});
-    c.on('data',d=>{const q=phones.find(x=>x.c===c);if(!q||!d)return;const b=d.b|0;q.latch|=b&~q.bits;q.bits=b;q.seen=performance.now();q.live=true;});
-    c.on('close',()=>{const q=phones.find(x=>x.c===c);if(q){q.live=false;q.bits=0;}});
+    c.on('open',()=>{const old=links.find(x=>x.id===id);links=links.filter(x=>x!==old).concat({id,c,full:[]});if(old)old.c.close();});
+    c.on('data',d=>{const k=links.find(x=>x.c===c);if(k&&d)accept(k,d.p||{t:d.b|0});});
+    c.on('close',()=>{const k=links.find(x=>x.c===c);if(!k)return;links=links.filter(x=>x!==k);
+      for(const q of phones)if(q.id===k.id){q.live=false;q.bits=0;}});
   });
   me.on('disconnected',()=>setTimeout(()=>{if(host===me&&!me.destroyed)me.reconnect();},2000));
   me.on('error',e=>{
     if(e.type==='unavailable-id'){me.destroy();if(host===me)host=null;qr=null;code='';store.set('code','');openPhones();}
     else if(!qr){phoneMsg='Spojení se nepovedlo. Je TV na internetu?';me.destroy();if(host===me)host=null;}});
 }
+// Jeden mobil může posílat víc hráčů: klíč „t" je jeho displej, „g0", „g1"… ovladače spárované s mobilem
+function accept(k,p){
+  let news=false;k.full=[];
+  for(const q of phones)if(q.id===k.id&&!(q.key in p)){q.live=false;q.bits=0;}
+  for(const key of Object.keys(p).slice(0,5)){
+    let q=phones.find(x=>x.id===k.id&&x.key===key);
+    if(!q)q=slot(k.id,key);
+    if(!q){k.full.push(key);continue;}
+    if(!q.live){q.live=true;q.bits=q.latch=0;news=true;}
+    const b=p[key]|0;q.c=k.c;q.latch|=b&~q.bits;q.bits=b;q.seen=performance.now();
+  }
+  if(news){sfx.life();setTimeout(number,60);}
+}
+function slot(id,key){
+  const q={id,key};
+  if(state!=='play'&&state!=='pause')phones=phones.filter(x=>x.live);
+  if(phones.length+wired<4)phones.push(q);
+  else{const i=phones.findIndex(x=>!x.live);if(i<0)return null;phones[i]=q;}
+  return q;
+}
 function tell(q,m){try{if(q&&q.c&&q.c.open)q.c.send(m);}catch(e){}}
-const number=()=>phones.forEach((q,i)=>q.live&&tell(q,{n:wired+i+1}));
+const number=()=>{for(const k of links){const n={};pads.forEach((p,i)=>{if(p.phone&&p.phone.id===k.id)n[p.phone.key]=i+1;});tell(k,{n,full:k.full});}};
 setInterval(number,1000);
 // zavibruje mobilem hráče i (jen když hraje mobilem)
-function buzz(i,v){const q=pads[mode?i:0];if(q&&q.phone)tell(q.phone,{v});}
+function buzz(i,v){const q=pads[mode?i:0];if(q&&q.phone)tell(q.phone,{v,k:q.phone.key});else if(q&&!q.off)padRumble(q.g,v);}
 const edge=(k,v)=>{const p=prev[k];prev[k]=v;return v&&!p;};
 let inp=[{},{},{},{}],nav={};
 function readInput(){
@@ -750,8 +758,9 @@ function drawPhone(){
     for(let i=0;i<m;i++)for(let j=0;j<m;j++)if(qr.isDark(i,j))c.fillRect(X+(j+4)*u,Y+(i+4)*u,u,u);
     const x=214;text('1. Namiř foťák mobilu na kód',x,62);text('2. Klepni na Připojit',x,82);text('3. Další hráči udělají totéž',x,102);
     text('Kód: '+code,x,128,'#7fd8ff',2);
-    for(let i=0;i<4;i++){const q=pads[i],X=x+i%2*126,Y=158+(i>>1)*24;rect(X,Y,120,18,q?'#3f9c4b':'#2c2768');text('Hráč '+(i+1)+': '+(q?q.phone?'mobil':'ovladač':'čekám'),X+7,Y+6,q?PC[i]:'#b9c4ff');}
+    for(let i=0;i<4;i++){const q=pads[i],X=x+i%2*126,Y=158+(i>>1)*24;rect(X,Y,120,18,q?'#3f9c4b':'#2c2768');text('Hráč '+(i+1)+': '+(q?q.phone?q.phone.key==='t'?'mobil':'přes mobil':'ovladač':'čekám'),X+7,Y+6,q?PC[i]:'#b9c4ff');}
   }
+  text('Ovladače jde spárovat i s mobilem',214,212,'#b9c4ff');
   text(n?'Všichni připojeni? Stiskni A':'Zpět: Enter nebo Křížek',W/2,240,'#fff',1,'c');
 }
 function drawTest(){
