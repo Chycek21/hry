@@ -358,19 +358,40 @@ function playerTick(p){
   if(st||q.t)pal(p);
   for(const v of veci)if(v.t>0&&Math.abs(v.x-p.x)<13&&Math.abs(v.y-p.y)<13)seber(p,v);
 }
+// volný směr po nárazu: nejraději do strany, zpátky jen občas, o něco častěji směrem k základně
+function volnySmer(f){
+  let sum=0,ven=-1;const b=base[0];
+  for(let d=0;d<4;d++){if(d===f.dir)continue;
+    const bok=(d^f.dir)&1,x=bok&&!(d&1)?snap8(f.x):f.x,y=bok&&d&1?snap8(f.y):f.y;
+    if(!volno(x,y,f)||!volno(x+DX[d]*8,y+DY[d]*8,f))continue;
+    const v=(bok?1:.25)*(DX[d]*(b.x-f.x)+DY[d]*(b.y-f.y)>4?1.6:1);sum+=v;if(Math.random()*sum<v)ven=d;}
+  return ven;
+}
+// stojí před zdí základny a míří přímo na ni
+const miriNaZakladnu=f=>{const b=base[0],a=b.x-f.x,c=b.y-f.y,dal=DX[f.dir]*a+DY[f.dir]*c;return dal>0&&dal<40&&Math.abs(f.dir&1?c:a)<9;};
+// cihly v cestě k základně si někdy prostřílí, místo aby se otočil (rozhodne se jednou při nárazu)
+function prostrili(f){
+  const b=base[0],d=f.dir,x=f.x+DX[d]*11,y=f.y+DY[d]*11,ch=o=>at(Math.floor((x+(d&1?0:o))/8),Math.floor((y+(d&1?o:0))/8)),a=ch(-4),c=ch(4);
+  if(a!=='#'&&c!=='#'||[a,c].some(q=>q!=='#'&&pevne(q)))return false;
+  if(!(f.kope>=0))f.kope=DX[d]*(b.x-f.x)+DY[d]*(b.y-f.y)>4&&Math.random()<.6?1:0;
+  return f.kope>0;
+}
+// jednou za čas odbočí do volné uličky k základně, jinak by na některých mapách jen kroužil po krajích
+function odboc(f){
+  const b=base[0],a=b.x-f.x,c=b.y-f.y,d=f.dir&1?(c>0?2:0):(a>0?1:3),x=d&1?f.x:snap8(f.x),y=d&1?snap8(f.y):f.y;
+  if(Math.abs(f.dir&1?c:a)<9||Math.abs(x-f.x)+Math.abs(y-f.y)>1)return;
+  for(let n=0;n<=24;n+=8)if(!volno(x+DX[d]*n,y+DY[d]*n,f))return;
+  f.dir=d;f.odb=rnd(400,800);
+}
 function foeTick(f){
   f.px=f.x;f.py=f.y;
   if(f.mode==='spawn'){if(--f.t<=0){if(tanky().some(o=>o!==f&&naPoli(o)&&Math.abs(o.x-f.x)<15&&Math.abs(o.y-f.y)<15))f.t=15;else f.mode='live';}return;}
   if(mraz>0)return;if(f.cd>0)f.cd--;
   const k=DRUHY[f.k];
-  if(--f.think<=0){
-    f.think=rnd(25,110);const r=Math.random(),c=players.filter(naPoli).sort((a,b)=>Math.abs(a.x-f.x)+Math.abs(a.y-f.y)-Math.abs(b.x-f.x)-Math.abs(b.y-f.y))[0];
-    const cil=r<.3+Math.min(.2,kolo*.03)?base[0]:r<.7?c:null;
-    if(cil){const a=cil.x-f.x,b=cil.y-f.y;f.dir=Math.random()<Math.abs(a)/(Math.abs(a)+Math.abs(b)+1)?(a>0?1:3):(b>0?2:0);}else f.dir=Math.random()*4|0;
-  }
-  if(!jed(f,f.dir,k.sp)){
-    const nx=Math.floor((f.x+DX[f.dir]*10)/8),ny=Math.floor((f.y+DY[f.dir]*10)/8),ch=at(nx,ny);
-    if(ch==='#'||ch==='Z'){if(Math.random()<.08)pal(f);f.think-=.5;}else f.think=Math.min(f.think,rnd(4,14));}
+  // jako v originále: rovně, dokud to jde, pak chvilku postát a otočit se do volného směru
+  if(jed(f,f.dir,k.sp)){f.think=rnd(5,14);f.kope=-1;if(f.odb===undefined)f.odb=rnd(400,800);if(--f.odb<=0)odboc(f);}
+  else if(miriNaZakladnu(f)||prostrili(f))pal(f);
+  else if(--f.think<=0){f.think=rnd(5,14);const d=volnySmer(f);if(d<0)pal(f);else f.dir=d;}
   if(--f.pt<=0){pal(f);f.pt=rnd(45,110)-Math.min(25,kolo*3);}
 }
 function shotTick(b){
