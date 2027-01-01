@@ -121,8 +121,8 @@ body.mava #pad{display:none!important}
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
 <label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button>Připojit</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/pad.js?v=10"></script>
-<script src="lib/pohyb.js?v=10"></script>
+<script src="lib/pad.js?v=11"></script>
+<script src="lib/pohyb.js?v=11"></script>
 <script>
 {
 'use strict';
@@ -206,10 +206,11 @@ function game(f){try{const g=view.contentWindow&&view.contentWindow.rvacka;if(g)
 
 // ── Mávání ──
 let rada='';
+const jaNaRade=()=>!!num.t&&(Array.isArray(na)?na.includes(num.t-1):na===num.t-1); // na dvou drahách může házet víc hráčů naráz
 function mavani(){
-  const je=!!(mv&&na>=0&&live&&disp.checked),ja=num.t&&na===num.t-1;
+  const je=!!(mv&&(Array.isArray(na)||na>=0)&&live&&disp.checked),ja=jaNaRade();
   $('move').hidden=!je;document.body.classList.toggle('mava',je);$('move').classList.toggle('ne',!ja);
-  if(je)$('mt').textContent=rada||(!ja?'Teď hraje hráč '+(na+1):pohybJe()?'Jsi na řadě! Displej '+(pohybLevak?'doleva, pravá':'doprava, levá')+' hrana míří ke kuželkám. Drž, mávni a pusť.':'Jsi na řadě! Ťukni pro sílu a znovu pro hod.');
+  if(je)$('mt').textContent=rada||(!ja?(Array.isArray(na)?'Počkej, teď hází někdo jiný.':'Teď hraje hráč '+(na+1)):pohybJe()?'Jsi na řadě! Displej '+(pohybLevak?'doleva, pravá':'doprava, levá')+' hrana míří ke kuželkám. Drž, mávni a pusť.':'Jsi na řadě! Ťukni pro sílu a znovu pro hod.');
   $('mh').textContent=pohybJe()?'Drž':'Hod';$('mk').textContent=pohybLevak?'Levá ruka':'Pravá ruka';$('mk').hidden=!pohybJe();
 }
 function rekni(t){rada=t;mavani();setTimeout(()=>{rada='';mavani();},1600);}
@@ -217,12 +218,13 @@ for(const[i,b]of[['ml',1],['mr',2],['ms',4],['mm',128]]){const e=$(i);
   e.addEventListener('pointerdown',v=>{v.preventDefault();mb|=b;update();if(e.setPointerCapture)e.setPointerCapture(v.pointerId);});
   for(const n of['pointerup','pointercancel'])e.addEventListener(n,()=>{mb&=~b;update();});}
 $('mk').addEventListener('click',()=>{pohybRuka(!pohybLevak);mavani();});
-$('mh').addEventListener('pointerdown',v=>{v.preventDefault();$('mh').classList.add('on');$('mh').setPointerCapture(v.pointerId);screenOn();
+let hodId=null; // hází prst, který se tlačítka dotkl poslední; ostatní prsty a dlaň se ignorují
+$('mh').addEventListener('pointerdown',v=>{v.preventDefault();hodId=v.pointerId;$('mh').classList.add('on');$('mh').setPointerCapture(v.pointerId);screenOn();
   if(pohybJe())pohybStart();else{mb|=16;update();}});
-for(const n of['pointerup','pointercancel'])$('mh').addEventListener(n,()=>{$('mh').classList.remove('on');
+for(const n of['pointerup','pointercancel'])$('mh').addEventListener(n,v=>{if(v.pointerId!==hodId)return;hodId=null;$('mh').classList.remove('on');
   if(mb&16){mb&=~16;update();return;}
-  const h=pohybKonec();if(!num.t||na!==num.t-1)return;
-  if(!h||n==='pointercancel'){rekni('Mávni víc a pusť až při švihu.');return;}
+  const h=pohybKonec();if(!jaNaRade())return;
+  if(!h){rekni('Mávni víc a pusť až při švihu.');return;}
   if(navigator.vibrate)navigator.vibrate(60);
   if(conn&&conn.open)try{conn.send({p:{t:0},w:vis.checked?1:0,h});}catch(e){}
   rekni(h.s>.75?'Pořádná rána!':'Koule letí!');});
