@@ -5,6 +5,7 @@
 - **Lesní výprava** (skákačka pro 1–4 hráče, kameru vede hráč 1): https://chycek21.github.io/hry/vyprava.html
 - **Tanková bitva** (obrana základny, 1 proti 1, 2 proti 2, všichni proti všem): https://chycek21.github.io/hry/tanky.html
 - **Bowling** (hází se mávnutím mobilu): https://chycek21.github.io/hry/bowling.html
+- **Tenis** (mobil je raketa, švih se pozná bez tlačítka): https://chycek21.github.io/hry/tenis.html
 
 Společný základ her je v `lib/jadro.js`, zvířátka v `lib/zviratka.js`.
 
@@ -28,3 +29,7 @@ Mobily se připojí na úvodní stránce (QR kód) a přecházejí samy do každ
 ## Trénink hodů (bowling)
 
 Nastavení → Trénink hodů. Po každém hodu je vidět směr, síla, faleš a stopa koule. Na mobilu jde tlačítkem „Nastavit hod podle mě“ změřit tři hody a přizpůsobit podle nich směr i sílu; nastavení zůstane uložené v mobilu (`rvacka.hod`).
+
+## Tenis
+
+Hráči si k míčku doběhnou sami, hraje se načasováním švihu (`lib/raketa.js`). Ve čtyřhře má každý svoji čtvrtinu kurtu. Síla se počítá vůči obvyklému švihu hráče (`rvacka.svih` v mobilu), směr vůči televizi, který se srovná tlačítkem na začátku.
