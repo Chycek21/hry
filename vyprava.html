@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="lib/dotyk.css?v=5">
+<link rel="stylesheet" href="lib/dotyk.css?v=6">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
@@ -19,10 +19,10 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch" class="dolu"><div><button id="tl" aria-label="Vlevo">◀</button><button id="td" aria-label="Dolů, vlézt do nory">▼</button><button id="tr" aria-label="Vpravo">▶</button></div><button id="tm">Menu</button><div><button id="tb">Běh<br>hod</button><button id="tf">Skok</button></div></div>
-<script src="lib/pad.js?v=5"></script>
+<script src="lib/pad.js?v=6"></script>
 <script>const HRA={soubor:'vyprava.html',a:'skok',b:'běh a hod',skok:true,dokola:false,vic:0};</script>
-<script src="lib/zviratka.js?v=5"></script>
-<script src="lib/jadro.js?v=5"></script>
+<script src="lib/zviratka.js?v=6"></script>
+<script src="lib/jadro.js?v=6"></script>
 <script>
 'use strict';
 // ───────── Konstanty ─────────
@@ -361,7 +361,7 @@ const PAGES={
     ['Začít od kola: '+(kolo+1),()=>{kolo=(kolo+1)%Math.min(KOLA.length,najdal+1);toTitle();}],
     ['Připojit mobily',()=>{state='phone';openPhones();}],
     ['Nastavení',()=>goPage('set')],
-    ['Jiná hra: Balónky',()=>jinaHra('index.html')]],
+    ['Jiná hra',()=>goPage('hry')]],
   set:()=>[
     ['Počet hráčů: '+np,()=>{np=np>3?2:np+1;}],
     ['Grafika: '+(opt.smooth?'hladká':'pixely'),()=>{flip('smooth');resize(true);}],

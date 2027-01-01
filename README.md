@@ -2,8 +2,9 @@
 
 - **Balónková rvačka:** https://chycek21.github.io/rvacka/
 - **Lesní výprava** (skákačka pro 1–4 hráče, kameru vede hráč 1): https://chycek21.github.io/rvacka/vyprava.html
+- **Tanková bitva** (obrana základny, 1 proti 1, 2 proti 2, všichni proti všem): https://chycek21.github.io/rvacka/tanky.html
 
-Společný základ obou her je v `lib/jadro.js`, zvířátka v `lib/zviratka.js`.
+Společný základ her je v `lib/jadro.js`, zvířátka v `lib/zviratka.js`.
 
 ## Balónková rvačka
 

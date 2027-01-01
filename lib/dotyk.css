@@ -14,3 +14,10 @@
 #tz{top:56px;font-size:20px;background:#1b1f4ab0;z-index:2}
 @media(orientation:portrait){#tz{left:74px;top:8px}}
 #tz[hidden]{display:none}
+/* hra, kde se jezdí do čtyř stran: kříž */
+#touch.kriz{--k:min(17vh,72px)}
+@media(orientation:portrait){#touch.kriz{--k:min(17vw,80px)}}
+#touch.kriz #tl,#touch.kriz #tr,#touch.kriz #tu,#touch.kriz #td{width:var(--k);height:var(--k)}
+#touch.kriz #tl{left:12px;bottom:calc(12px + var(--k))}#touch.kriz #tr{left:calc(12px + var(--k)*2);bottom:calc(12px + var(--k))}
+#touch.kriz #tu{left:calc(12px + var(--k));bottom:calc(12px + var(--k)*2)}#touch.kriz #td{left:calc(12px + var(--k));bottom:12px}
+@media(orientation:landscape){#touch.kriz #tl,#touch.kriz #tr,#touch.kriz #tu,#touch.kriz #td,#touch.kriz #tf{opacity:.6}}

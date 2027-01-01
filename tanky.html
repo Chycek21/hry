@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Tanková bitva</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="lib/dotyk.css?v=6">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
+#box{position:absolute;overflow:hidden}
+#box canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+</style>
+</head>
+<body>
+<div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
+<div id="touch" class="kriz"><button id="tl" aria-label="Vlevo">◀</button><button id="tu" aria-label="Nahoru">▲</button><button id="td" aria-label="Dolů">▼</button><button id="tr" aria-label="Vpravo">▶</button><button id="tm">Menu</button><button id="tf">Pal</button></div>
+<script src="lib/pad.js?v=6"></script>
+<script>const HRA={soubor:'tanky.html',a:'střela',b:'držet',skok:false,kriz:true,dokola:false,vic:1};</script>
+<script src="lib/zviratka.js?v=6"></script>
+<script src="lib/jadro.js?v=6"></script>
+<script>
+'use strict';
+// ───────── Konstanty ─────────
+// pole má 28×15 políček po 16 bodech; zdi se bourají po osmibodových kouscích
+const CW=56,CH=30,FW=448,FH=240,OX=16,OY=26;
+const DX=[0,1,0,-1],DY=[-1,0,1,0],CIL=10; // CIL: body k vítězství v souboji
+const DRUHY=[{sp:.55,hp:1,b:2.4,c:['#a9b0c2','#6d7488']},{sp:1,hp:1,b:2.4,c:['#4fc0b0','#2a7f78']},{sp:.6,hp:1,b:4,c:['#f0b83c','#a87420']},{sp:.45,hp:3,b:2.6,c:['#c8506a','#7f2c44']}];
+const BONUSY=['blesk','stit','bomba','hodiny','zed','srdce'];
+
+// ───────── Mapy: levá polovina, pravá se zrcadlí ─────────
+// # cihly  S ocel  ~ voda  * keře (je pod nimi schovka)  - led
+const MAPY=[`
+..............
+..##..##..##..
+..##..##..##..
+..##..##..##..
+..##..##..##.S
+..##..##......
+..........##..
+S.####....##..
+..........##..
+..##..##.....#
+..##..##..##.#
+..##..##..##..
+..##..##......
+..##..##......
+..............`,`
+...S....S.....
+...S....S..##.
+.#.S.##....##.
+.#...##.S..*..
+.#......S.***.
+...SS...#.***#
+**......#..*.#
+***.###....S..
+.**.#...##....
+....#.S.##.##.
+.##...S.......
+.##.#.....##..
+....#.###.##..
+.SS...#.......
+......#.......`,`
+....#.....#...
+.##.#.###.#.##
+.##...#.......
+......#..~~~~.
+~~~~.##..~~~~.
+~~~~.....~....
+......##....##
+.###..##.SS.##
+.#............
+.#.~~~~.####..
+...~~~~.......
+.##....*****..
+.##.##.*****..
+....##........
+..............`,`
+..............
+.####.--.####.
+.#....--....#.
+.#.S..--..S.#.
+......--......
+--------------
+--------------
+.##.#.--.#.##S
+.##.#.--.#.##S
+......--......
+.#.S..--..S...
+.#....--....#.
+.####.--.##.#.
+......--......
+..............`,`
+......***.....
+.###.*****.###
+.#..*******..#
+.#.***###***..
+...***#S#***..
+.#.***###***.#
+.#..*******..#
+.###.*****.##.
+......***.....
+~~.##.....##.~
+~~.##.SSS.##.~
+......#.#.....
+.####.#.#.###.
+.#............
+..............`,`
+..S...#...S...
+..S.#.#.#.S.##
+....#...#...##
+SS..#.S.#.....
+....#...#..SS.
+.##...#.......
+.##.#####.~~~~
+....#...#.~~~~
+.SS...#.......
+......#...##..
+.###.###..##.S
+.#.........#.S
+.#.S.##.S..#..
+.....##.......
+..............`];
+
+// ───────── Sprity ─────────
+let TC={},BK={};
+function cv16(w,h,f){const v=document.createElement('canvas');v.width=Math.round(w*S);v.height=Math.round(h*S);const x=v.getContext('2d');x.setTransform(S,0,0,S,0,0);f((a,b,k,d,col)=>{x.fillStyle=col;x.fillRect(a,b,k,d);},x);return v;}
+function tank(col,dark,ring,d,fr,robot){
+  const k=[col,ring,d,fr,robot?1:0].join();
+  return TC[k]||(TC[k]=cv16(18,18,(q,x)=>{
+    x.translate(9,9);x.rotate(d*Math.PI/2);x.translate(-8,-8);
+    for(const a of[0,12.3]){q(a,1,3.7,14.5,'#4a465c');for(let y=0;y<5;y++)q(a,1.4+y*3+fr*1.5,3.7,1.3,'#8a84a0');}
+    q(3.2,2.8,9.6,11.6,dark);q(3.8,3.2,8.4,10.4,col);q(3.8,3.2,8.4,1.2,'#ffffff50');q(5,12.4,6,1.2,dark);
+    q(6.9,-1,2.2,8,'#1e1a26');q(7.3,-.6,1.4,7.6,robot?'#d8d4e0':ring);q(6.5,-1,3,1.8,'#1e1a26');
+    x.fillStyle=dark;x.beginPath();x.arc(8,8.6,4.1,0,7);x.fill();x.fillStyle=ring;x.beginPath();x.arc(8,8.6,3.4,0,7);x.fill();
+    if(robot){q(5.9,7,4.2,2.4,'#1e1a26');q(6.4,7.4,1.2,1.5,'#ff4a4a');q(8.5,7.4,1.2,1.5,'#ff4a4a');}
+  }));
+}
+function hlava(druh){const k='hl'+druh;if(!SPR[k]){const z=ZVIRATA[druh];SPR[k]=make(z.h,Object.assign({K:'#1c1420',A:z.p.O},z.p));}return SPR[k];}
+const IK={
+blesk:`
+......YYY.
+.....YYY..
+....YYY...
+...YYYYYY.
+..YYYYYY..
+.....YYY..
+....YYY...
+...YYY....
+..YYY.....
+..Y.......`,
+stit:`
+.BBBBBBBB.
+.BWWBBBBB.
+.BWWBBBBB.
+.BWBBBBBB.
+.BBBBBBBB.
+.BBBBBBbB.
+..BBBBbb..
+..BBBBbb..
+...BBbb...
+....bb....`,
+bomba:`
+......OO..
+.....K..Y.
+....KK....
+..KKKKKK..
+.KKWWKKKK.
+.KWWKKKKK.
+.KKKKKKKK.
+.KKKKKKKK.
+..KKKKKK..
+...KKKK...`,
+hodiny:`
+..GGGGGG..
+.GWWWWWWG.
+GWWWKWWWWG
+GWWWKWWWWG
+GWWWKWWWWG
+GWWWKKKWWG
+GWWWWWWWWG
+GWWWWWWWWG
+.GWWWWWWG.
+..GGGGGG..`,
+zed:`
+RRRR.RRRRR
+RRRR.RRRRR
+..........
+RR.RRRRR.R
+RR.RRRRR.R
+..........
+RRRR.RRRRR
+RRRR.RRRRR
+..........
+RR.RRRRR.R`,
+srdce:`
+..........
+.RRR..RRR.
+RRWWRRRRRR
+RWWRRRRRRR
+RRRRRRRRRR
+RRRRRRRRRR
+.RRRRRRRR.
+..RRRRRR..
+...RRRR...
+....RR....`};
+function buildSprites(){
+  SPR={};TC={};
+  for(const k in IK)SPR['i'+k]=make(IK[k],{Y:'#ffe45c',B:'#4a8cf0',b:'#2f5fb8',W:'#fff',K:k==='bomba'?'#2a2438':'#1c1420',O:'#ff7a3c',G:'#f0b83c',R:k==='zed'?'#c8643c':'#ff4a5c'});
+  BK={};
+  BK.h=cv16(8,8,q=>{q(0,0,8,8,'#5c3428');q(0,.2,7.4,3.4,'#c8683f');q(0,4.2,3.2,3.4,'#c8683f');q(4,4.2,4,3.4,'#b85c38');q(0,.2,7.4,.8,'#e08a58');});
+  BK.S=cv16(8,8,q=>{q(0,0,8,8,'#7d879c');q(.4,.4,6.8,6.8,'#aab4c8');q(1.6,1.6,4.8,4.8,'#dfe6f2');q(1.6,5.4,4.8,1,'#8d97ac');});
+  BK['-']=cv16(8,8,q=>{q(0,0,8,8,'#b8dcec');q(1,5,3,.9,'#fff');q(4,2,3,.9,'#fff');});
+  BK['~']=cv16(8,8,q=>{q(0,0,8,8,'#2460a8');q(1,2,3,1,'#6fb4e8');q(4.5,5.5,3,1,'#6fb4e8');});
+  BK['*']=cv16(16,16,(q,x)=>{for(const[a,b,r,k]of[[4,5,4.6,'#2a6e3c'],[12,5,4.6,'#2a6e3c'],[5,12,4.6,'#2f7d42'],[12,12,4.6,'#2f7d42'],[8,8,5,'#3f9c4f'],[4,4,2,'#63c46a'],[11,10,2,'#63c46a']]){x.fillStyle=k;x.beginPath();x.arc(a,b,r,0,7);x.fill();}});
+  // základna: soudek medu
+  for(const t of[0,1])BK['z'+t]=cv16(16,16,q=>{q(2,3,12,12,'#6a3f1c');q(3,3,10,11,'#e8a02c');q(3,3,3,11,'#ffc85c');q(2,5,12,1.4,'#6a3f1c');q(2,11,12,1.4,'#6a3f1c');q(3,1,10,3,t?'#2f6fd0':'#d8433b');q(6,7,4,3,'#fff3c0');});
+  BK.x=cv16(16,16,q=>{q(1,11,14,4,'#3a2a28');q(3,9,4,4,'#6a3f1c');q(9,8,4,5,'#6a3f1c');q(5,12,7,2,'#e8a02c');});
+}
+
+// ───────── Zvuky a hudba ─────────
+const sfx={
+  pal(p){tone(p?300:360,110,.08,.14);},epal(){tone(200,90,.07,.07);},
+  cihla(){noise(.07,.25,.9);},ocel(){tone(1200,900,.05,.12);},
+  bum(){noise(.3,.5,.5);tone(200,45,.3,.25,'triangle');},velkybum(){noise(.7,.6,.3);tone(140,30,.6,.35,'triangle');},
+  zasah(){tone(700,500,.06,.18);},bonus(){seq([523,659,880,1047],.055,.22);},objev(){seq([880,0,1175],.06,.16);},
+  stit(){tone(900,1200,.07,.14);},life(){seq([523,659,784,1047,784,1047],.08,.24);},
+  start(){seq([196,196,262,0,262,330,0,392,392,523],.085,.24);},clear(){seq([392,523,659,784,0,659,784,1047],.1,.24);},
+  over(){seq([330,311,294,277,0,220,0,165],.16,.26);},bod(){seq([659,988],.07,.2);},
+  move(){tone(440,440,.04,.18);},ok(){tone(660,990,.09,.22);}
+};
+const TUNES={
+  title:{sp:9,a:[62,0,62,65,69,0,67,65,64,0,64,67,70,0,69,67,65,0,69,74,0,72,69,65,67,0,64,0,62,0,0,0],b:[38,38,0,38,45,0,38,0,36,36,0,36,43,0,36,0,41,41,0,41,45,0,41,0,45,0,45,0,38,0,33,0]},
+  boj:{sp:9,a:[],b:[38,0,38,0,41,0,38,0,36,0,38,0,0,0,33,0,38,0,38,0,41,0,43,0,45,0,41,0,38,0,36,0]}
+};
+
+// ───────── Stav hry ─────────
+let kolo=0,g=[],zmeny=[],verze=0,foes=[],shots=[],veci=[],parts=[],pops=[],base=[],fronta=0,spT=0,mraz=0,zedT=0,sk=[0,0,0,0],vecT=0,gid=0,poradi=0,rekord=store.get('tanky.kolo',0);
+const TNAME=['Rudý tým','Modrý tým'];
+const PAGES={
+  main:()=>[
+    ['1 hráč',()=>startPick(0,()=>startGame(0))],
+    ['Společně: '+np+' hráči',()=>startPick(1,()=>startGame(1))],
+    [np>2?'Všichni proti všem':'Souboj 1 proti 1',()=>startPick(2,()=>startGame(2))],
+    ['Týmy: 2 proti '+(np===3?1:2),()=>{if(np<3)np=4;startPick(3,()=>startGame(3));}],
+    ['Připojit mobily',()=>{state='phone';openPhones();}],
+    ['Nastavení',()=>goPage('set')],
+    ['Jiná hra',()=>goPage('hry')]],
+  set:()=>[
+    ['Počet hráčů: '+np,()=>{np=np>3?2:np+1;}],
+    ['Začít od kola: '+(kolo+1),()=>{kolo=(kolo+1)%(rekord+1);}],
+    ['Hudba: '+an(opt.music),()=>flip('music')],
+    ['Test ovladačů',()=>{state='test';testT=0;}],
+    ['Celá obrazovka',full],
+    ['Zpět',()=>{goPage('main');sel=5;}]]
+};
+const versus=()=>mode>1,sBazemi=()=>mode<2||mode===3||players.length===2;
+const side=t=>t.e?'e':mode<2?'p':mode===3?t.i%2:t.i;
+const barva=i=>mode===3?i%2:i;
+// místa startu (střed tanku)
+const mista=()=>versus()?[[24,24],[FW-24,FH-24],[24,FH-24],[FW-24,24]]:[[176,232],[272,232],[136,232],[312,232]];
+const VSTUPY=[[8,8],[FW/2,8],[FW-8,8]];
+
+// ───────── Mapa ─────────
+const at=(x,y)=>x<0||y<0||x>=CW||y>=CH?'X':g[y*CW+x];
+function put(x,y,ch){if(x<0||y<0||x>=CW||y>=CH)return;const i=y*CW+x;if(g[i]===ch)return;g[i]=ch;zmeny.push([i,ch]);verze++;if(zmeny.length>60)zmeny.shift();paintCell(x,y);}
+function loadMap(n){
+  const r=MAPY[n%MAPY.length].trim().split('\n');g=new Array(CW*CH).fill(' ');
+  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const t=x>>1,ch=(r[y>>1]||'')[t<14?t:27-t];g[y*CW+x]=ch&&ch!=='.'?ch:' ';}
+  const clr=(cx,cy,r)=>{for(let y=cy-r;y<cy+r;y++)for(let x=cx-r;x<cx+r;x++)if(x>=0&&y>=0&&x<CW&&y<CH)g[y*CW+x]=' ';};
+  for(const[x,y]of mista().slice(0,versus()?4:players.length))clr(x/8,y/8,versus()?2:1);
+  if(!versus())for(const[x,y]of VSTUPY)clr(x/8,y/8,2);
+  base=[];
+  if(!versus())base.push({x:FW/2,y:FH-8,s:'p',k:0});
+  else if(sBazemi())base.push({x:8,y:FH/2,s:0,k:0},{x:FW-8,y:FH/2,s:1,k:1});
+  for(const b of base){clr(b.x/8,b.y/8,4);hradba(b,'#',true);}
+  verze++;zmeny=[];
+}
+function hradba(b,ch,nova){ // zeď kolem základny
+  const cx=b.x/8,cy=b.y/8;
+  for(let y=cy-2;y<cy+2;y++)for(let x=cx-2;x<cx+2;x++){if(x<0||y<0||x>=CW||y>=CH)continue;
+    const v=x>=cx-1&&x<cx+1&&y>=cy-1&&y<cy+1;if(nova)g[y*CW+x]=v?'Z':ch;else if(!v)put(x,y,ch);}
+}
+const pevne=ch=>ch==='#'||ch==='S'||ch==='~'||ch==='Z'||ch==='X';
+const snap8=v=>Math.round(v/8)*8;
+const tanky=()=>players.concat(foes);
+const naPoli=t=>t.mode==='live';
+function volno(x,y,t){
+  if(x<7.9||y<7.9||x>FW-7.9||y>FH-7.9)return false;
+  for(let cy=Math.floor((y-7)/8);cy<=Math.floor((y+6.9)/8);cy++)for(let cx=Math.floor((x-7)/8);cx<=Math.floor((x+6.9)/8);cx++)if(pevne(at(cx,cy)))return false;
+  for(const o of tanky())if(o!==t&&naPoli(o)){const a=Math.abs(o.x-x),b=Math.abs(o.y-y);if(a<14&&b<14&&a+b<Math.abs(o.x-t.x)+Math.abs(o.y-t.y))return false;}
+  return true;
+}
+function jed(t,d,sp){
+  if(d!==t.d){if((d^t.d)&1){const x=d&1?t.x:snap8(t.x),y=d&1?snap8(t.y):t.y;if(volno(x,y,t)){t.x=x;t.y=y;}}t.d=d;}
+  const nx=t.x+DX[d]*sp,ny=t.y+DY[d]*sp;
+  if(volno(nx,ny,t)){t.x=nx;t.y=ny;t.mv=(t.mv||0)+sp;return true;}
+  const sx=d&1?snap8(t.x):t.x,sy=d&1?t.y:snap8(t.y);if(Math.abs(sx-t.x)+Math.abs(sy-t.y)<sp+.1&&volno(sx,sy,t)){t.x=sx;t.y=sy;}
+  return false;
+}
+
+// ───────── Průběh ─────────
+function startGame(m){
+  mode=m;players=[];for(let i=0;i<(m?np:1);i++)players.push({i,x:0,y:0,px:0,py:0,d:0,mode:'live',lv:0,sh:0,cd:0,lives:3,z:0,mv:0,t:0,sl:0});
+  sk=[0,0,0,0];sfx.start();if(versus())poradi=Math.random()*MAPY.length|0;noveKolo();
+}
+function noveKolo(){
+  foes=[];shots=[];veci=[];parts=[];pops=[];mraz=zedT=0;spT=60;vecT=500;
+  loadMap(versus()?poradi:kolo);
+  for(const p of players){if(!versus()&&p.lives<=0)p.lives=1;postav(p);}
+  fronta=versus()?0:9+Math.min(10,kolo*2)+(players.length-1)*3;
+  phase='ready';pt=100;state='play';play('boj');drawBg();
+  banner=versus()?sk.some(v=>v)?'Další kolo':'První na '+CIL+' bodů':'Kolo '+(kolo+1);
+}
+function postav(p){const[x,y]=mista()[p.i];p.x=p.px=x;p.y=p.py=y;p.d=versus()?(x<FW/2?1:3):0;p.mode='live';p.sh=200;p.cd=0;p.sl=0;}
+function pal(t){
+  const moje=shots.filter(b=>b.o===t).length,max=t.e?1:t.lv>1?2:1;if(moje>=max||t.cd>0)return;
+  t.cd=t.e?10:9;const v=t.e?DRUHY[t.k].b:t.lv>0?4.2:2.9;
+  shots.push({id:++gid,o:t,s:side(t),d:t.d,x:t.x+DX[t.d]*8,y:t.y+DY[t.d]*8,px:t.x,py:t.y,v,sila:!t.e&&t.lv>2?2:1});
+  if(t.e)sfx.epal();else sfx.pal(t.i);
+}
+function ohen(x,y,n,sp){for(let i=0;i<n;i++){const a=i/n*6.283+Math.random();parts.push({x,y,vx:Math.cos(a)*sp*rnd(.5,1),vy:Math.sin(a)*sp*rnd(.5,1),t:rnd(14,28)|0,col:['#ffe45c','#ff9a3c','#ff5a3c','#8a8494'][i%4],s:rnd(2,4)});}}
+function bod(s,n){if(s==='p'||s==='e'||phase==='end')return;sk[s]+=n;sfx.bod();
+  if(sk[s]>=CIL){phase='end';pt=270;play(null);sfx.clear();banner=mode===3?TNAME[s]+' vítězí!':'Hráč '+(s+1)+' - '+zname(s)+' vítězí!';}}
+function znic(t,b){
+  ohen(t.x,t.y,16,1.9);sfx.bum();
+  if(t.e){t.dead=1;const p=b&&!b.o.e?b.o:null;if(p){p.z+=(t.k+1)*100;pops.push({x:t.x,y:t.y-8,s:(t.k+1)*100,t:45});}
+    if(t.bonus)novaVec(BONUSY[Math.random()*BONUSY.length|0]);return;}
+  t.mode='wait';t.t=100;t.lv=0;buzz(t.i,300);
+  if(versus()){if(b&&b.s!==side(t))bod(b.s,1);}
+  else{t.lives--;if(t.lives<=0)t.mode='out';}
+}
+function novaVec(k){
+  for(let n=0;n<60;n++){const x=(1+Math.random()*26|0)*16+8,y=(1+Math.random()*12|0)*16+8;
+    if(pevne(at(x/8-1,y/8-1))||pevne(at(x/8,y/8)))continue;if(veci.length>2)veci.shift();veci.push({id:++gid,k,x,y,t:900});sfx.objev();return;}
+}
+function seber(p,v){
+  v.t=0;sfx.bonus();pops.push({x:v.x,y:v.y-10,s:{blesk:'Lepší dělo',stit:'Štít',bomba:'Bum!',hodiny:'Zamrzli',zed:'Ocelová zeď',srdce:'+1 život'}[v.k],t:60});
+  if(v.k==='blesk')p.lv=Math.min(3,p.lv+1);
+  else if(v.k==='stit')p.sh=600;
+  else if(v.k==='bomba'){for(const f of foes)if(f.mode==='live')znic(f,{o:p});foes=foes.filter(f=>!f.dead);}
+  else if(v.k==='hodiny')mraz=480;
+  else if(v.k==='zed'){for(const b of base)if(b.s===side(p))hradba(b,'S');zedT=900;}
+  else if(v.k==='srdce')p.lives++;
+}
+function playerTick(p){
+  p.px=p.x;p.py=p.y;if(p.cd>0)p.cd--;if(p.sh>0)p.sh--;
+  const q=inp[p.i],st=edge('f'+p.i,!!q.f);
+  if(p.mode==='wait'){if(--p.t<=0){const[x,y]=mista()[p.i];if(!tanky().some(o=>o!==p&&naPoli(o)&&Math.abs(o.x-x)<15&&Math.abs(o.y-y)<15))postav(p);}return;}
+  if(p.mode!=='live'||phase==='ready')return;
+  const d=q.u?0:q.d?2:q.r?1:q.l?3:-1,led=at(p.x/8|0,p.y/8|0)==='-';
+  // při držení dvou směrů má přednost ten nový
+  let dd=d;const all=[q.u,q.r,q.d,q.l];if(all.filter(Boolean).length>1){dd=p.ld!==undefined&&all[p.ld]&&!p.novy?p.ld:d;for(let k=0;k<4;k++)if(all[k]&&!(p.drz||[])[k])dd=k;}
+  p.drz=all.map(Boolean);p.ld=dd;
+  if(dd>=0){jed(p,dd,1.15);p.sl=led?18:0;}else if(p.sl>0&&led){p.sl--;jed(p,p.d,.9);}
+  if(st||q.t)pal(p);
+  for(const v of veci)if(v.t>0&&Math.abs(v.x-p.x)<13&&Math.abs(v.y-p.y)<13)seber(p,v);
+}
+function foeTick(f){
+  f.px=f.x;f.py=f.y;
+  if(f.mode==='spawn'){if(--f.t<=0){if(tanky().some(o=>o!==f&&naPoli(o)&&Math.abs(o.x-f.x)<15&&Math.abs(o.y-f.y)<15))f.t=15;else f.mode='live';}return;}
+  if(mraz>0)return;if(f.cd>0)f.cd--;
+  const k=DRUHY[f.k];
+  if(--f.think<=0){
+    f.think=rnd(25,110);const r=Math.random(),c=players.filter(naPoli).sort((a,b)=>Math.abs(a.x-f.x)+Math.abs(a.y-f.y)-Math.abs(b.x-f.x)-Math.abs(b.y-f.y))[0];
+    const cil=r<.3+Math.min(.2,kolo*.03)?base[0]:r<.7?c:null;
+    if(cil){const a=cil.x-f.x,b=cil.y-f.y;f.dir=Math.random()<Math.abs(a)/(Math.abs(a)+Math.abs(b)+1)?(a>0?1:3):(b>0?2:0);}else f.dir=Math.random()*4|0;
+  }
+  if(!jed(f,f.dir,k.sp)){
+    const nx=Math.floor((f.x+DX[f.dir]*10)/8),ny=Math.floor((f.y+DY[f.dir]*10)/8),ch=at(nx,ny);
+    if(ch==='#'||ch==='Z'){if(Math.random()<.08)pal(f);f.think-=.5;}else f.think=Math.min(f.think,rnd(4,14));}
+  if(--f.pt<=0){pal(f);f.pt=rnd(45,110)-Math.min(25,kolo*3);}
+}
+function shotTick(b){
+  b.px=b.x;b.py=b.y;
+  for(let l=b.v;l>0&&!b.dead;l-=2){const s=Math.min(2,l);b.x+=DX[b.d]*s;b.y+=DY[b.d]*s;
+    if(b.x<1||b.y<1||b.x>FW-1||b.y>FH-1){b.dead=1;ohen(b.x,b.y,4,.8);break;}
+    // kostičky pod střelou (dvě vedle sebe)
+    const cx=Math.floor(b.x/8),cy=Math.floor(b.y/8),v=!(b.d&1);
+    const pas=v?[Math.floor((b.x-7)/8),Math.floor((b.x+6.9)/8)]:[Math.floor((b.y-7)/8),Math.floor((b.y+6.9)/8)];
+    const uz=v?[Math.floor((b.x-2)/8),Math.floor((b.x+1.9)/8)]:[Math.floor((b.y-2)/8),Math.floor((b.y+1.9)/8)];
+    let hit=false;
+    for(let k=uz[0];k<=uz[1];k++){const ch=v?at(k,cy):at(cx,k);
+      if(ch==='Z'){hit=true;const z=base.find(z=>!z.dead&&Math.abs(z.x-b.x)<14&&Math.abs(z.y-b.y)<14);if(z&&z.s!==b.s)znicBazi(z,b);}
+      if(ch==='#'||ch==='S')hit=true;}
+    if(hit){b.dead=1;let c=false;
+      for(let h=0;h<b.sila;h++)for(let k=pas[0];k<=pas[1];k++){const x=v?k:cx+DX[b.d]*h,y=v?cy+DY[b.d]*h:k,ch=at(x,y);
+        if(ch==='#'||ch==='S'&&b.sila>1){put(x,y,' ');c=true;for(let i=0;i<2;i++)parts.push({x:x*8+4,y:y*8+4,vx:rnd(-1,1),vy:rnd(-1,1),t:16,col:'#c8683f',s:2.5});}}
+      if(c)sfx.cihla();else if(!b.o.e)sfx.ocel();ohen(b.x,b.y,4,.7);break;}
+    for(const t of tanky())if(naPoli(t)&&side(t)!==b.s&&Math.abs(t.x-b.x)<8.5&&Math.abs(t.y-b.y)<8.5){
+      b.dead=1;if(t.sh>0&&!t.e){sfx.stit();break;}
+      if(t.e&&--t.hp>0){sfx.zasah();ohen(b.x,b.y,5,1);if(t.bonus){t.bonus=0;novaVec(BONUSY[Math.random()*BONUSY.length|0]);}break;}
+      znic(t,b);break;}
+    for(const o of shots)if(o!==b&&!o.dead&&o.s!==b.s&&Math.abs(o.x-b.x)<5&&Math.abs(o.y-b.y)<5){o.dead=b.dead=1;ohen(b.x,b.y,5,.9);break;}
+  }
+}
+function znicBazi(z,b){
+  z.dead=1;ohen(z.x,z.y,36,3);sfx.velkybum();for(const p of players)buzz(p.i,400);paintBaze(z);
+  if(!versus()){phase='end';pt=270;banner='Základna padla!';play(null);sfx.over();return;}
+  const s=z.s?0:1;pops.push({x:z.x<FW/2?50:FW-50,y:z.y-20,s:'+3',t:80});bod(s,3);
+  if(phase!=='end'){phase='clear';pt=160;banner='Základna padla!';}
+}
+function step(){
+  if(commonStep())return;
+  // hra
+  for(const q of parts){q.x+=q.vx;q.y+=q.vy;q.vx*=.93;q.vy*=.93;q.t--;}parts=parts.filter(q=>q.t>0);
+  for(const q of pops){q.y-=.3;q.t--;}pops=pops.filter(q=>q.t>0);
+  if(phase==='ready'){for(const p of players){p.px=p.x;p.py=p.y;}if(--pt<=0)phase='play';return;}
+  if(mraz>0)mraz--;if(zedT>0&&--zedT===0)for(const b of base)if(!b.dead)hradba(b,'#');
+  if(phase!=='end')for(const p of players)playerTick(p);else for(const p of players){p.px=p.x;p.py=p.y;}
+  for(const f of foes)foeTick(f);for(const b of shots)if(!b.dead)shotTick(b);
+  foes=foes.filter(f=>!f.dead);shots=shots.filter(b=>!b.dead);
+  for(const v of veci)v.t--;veci=veci.filter(v=>v.t>0);
+  if(phase==='play'){
+    if(versus()){if(--vecT<=0){vecT=700;novaVec(Math.random()<.6?'blesk':'stit');}}
+    else{
+      if(fronta>0&&foes.length<Math.min(7,3+players.length)&&--spT<=0){spT=Math.max(45,130-kolo*8);fronta--;const[x,y]=VSTUPY[poradi++%3];
+        const r=Math.random(),n=kolo+1,k=r<.05*n?3:r<.1*n?2:r<.17*n+.08?1:0;
+        foes.push({e:1,id:++gid,k,hp:DRUHY[k].hp,x,y,px:x,py:y,d:2,dir:2,mode:'spawn',t:60,think:40,pt:60,cd:0,mv:0,bonus:fronta%4===1?1:0});}
+      if(!fronta&&!foes.length){phase='clear';pt=190;banner='Kolo hotové!';play(null);sfx.clear();}
+      else if(players.every(p=>p.mode==='out')){phase='end';pt=270;banner='Konec hry';play(null);sfx.over();}
+    }
+  }
+  if(phase==='clear'&&--pt<=0){if(versus())poradi++;else{kolo++;if(kolo>rekord){rekord=kolo;store.set('tanky.kolo',rekord);}}noveKolo();}
+  if(phase==='end'&&(--pt<=0||(pt<170&&nav.go)))toMenu();
+}
+function toTitle(){if(kolo>rekord)kolo=rekord;foes=[];shots=[];veci=[];parts=[];pops=[];base=[];mode=0;loadMap(0);base=[];for(let i=0;i<g.length;i++)if(g[i]==='Z')g[i]=' ';drawBg();play('title');}
+
+// ───────── Kreslení ─────────
+const put16=(v,x,y)=>bg.drawImage(v,Math.round((OX+x)*S),Math.round((OY+y)*S));
+function paintCell(x,y){
+  bg.setTransform(1,0,0,1,0,0);const a=Math.round((OX+x*8)*S),b=Math.round((OY+y*8)*S);
+  bg.fillStyle=(x>>1)+(y>>1)&1?'#1a1c2c':'#1d2031';bg.fillRect(a,b,Math.ceil(8*S),Math.ceil(8*S));
+  const ch=g[y*CW+x];if(ch==='#')bg.drawImage(BK.h,a,b);else if(ch==='S'||ch==='~'||ch==='-')bg.drawImage(BK[ch],a,b);
+}
+function paintBaze(z){const x=z.x/8-1,y=z.y/8-1;bg.setTransform(1,0,0,1,0,0);bg.fillStyle='#1a1c2c';bg.fillRect(Math.round((OX+x*8)*S),Math.round((OY+y*8)*S),16*S,16*S);put16(z.dead?BK.x:BK['z'+z.k],x*8,y*8);}
+function drawBg(){
+  bg.setTransform(S,0,0,S,0,0);bg.fillStyle='#3a3f58';bg.fillRect(0,0,W,H);bg.fillStyle='#4a5070';bg.fillRect(0,0,W,1.5);
+  for(let x=0;x<W;x+=16){bg.fillStyle='#31364c';bg.fillRect(x,OY+FH+1,8,4);}
+  bg.fillStyle='#14162200';bg.fillStyle='#10121c';bg.fillRect(OX-2,OY-2,FW+4,FH+4);
+  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)paintCell(x,y);
+  for(const z of base)paintBaze(z);
+}
+const dimg=(v,x,y)=>c.drawImage(v,Math.round((OX+x)*S),Math.round((OY+y)*S));
+function drawTank(t,a){
+  const x=t.px+(t.x-t.px)*a,y=t.py+(t.y-t.py)*a;
+  if(t.mode==='spawn'){const k=4+Math.abs((t.t%20)-10)*.7;rect(OX+x-k,OY+y-.8,2*k,1.6,'#fff');rect(OX+x-.8,OY+y-k,1.6,2*k,'#fff');rect(OX+x-2.5,OY+y-2.5,5,5,'#ffe45c');return;}
+  if(t.mode!=='live')return;
+  const fr=(t.mv/2|0)%2;
+  if(t.e){let[col,dark]=DRUHY[t.k].c;if(t.bonus&&(tick>>3)%2)col='#ff6ad0';if(t.hp===2)dark='#4a2030';if(mraz>0&&(mraz>90||(tick>>3)%2)){col='#a8dcf0';dark='#5a90b0';}
+    dimg(tank(col,dark,t.k===3&&t.hp<3?'#ffb0b8':dark,t.d,fr,true),x-9,y-9);return;}
+  const b=barva(t.i);dimg(tank(TRICKA[b],KALHOTY[b],PC[t.i],t.d,fr,false),x-9,y-9);
+  const s=hlava(picks[t.i]);c.drawImage(s.cv,Math.round((OX+x-6)*S),Math.round((OY+y-4.6)*S),12*S,6*S);
+  for(let k=0;k<t.lv;k++)rect(OX+x-4+k*3,OY+y+5.2,2,1.6,'#ffe45c');
+  if(t.sh>0&&(t.sh>60||(tick>>2)%2)){c.globalAlpha=.75;c.strokeStyle=(tick>>2)%2?'#9fe4ff':'#fff';c.lineWidth=1.2*S;c.beginPath();c.arc((OX+x)*S,(OY+y)*S,11*S,0,7);c.stroke();c.globalAlpha=1;}
+  if(mine.includes(t.i)){const Y=OY+y-17+Math.sin(tick/10);for(let k=0;k<4;k++)rect(OX+x-3.5+k,Y+k,7-2*k,1,'#ffe45c');}
+}
+function render(a){
+  if(commonRender())return;
+  for(const v of veci)if(v.t>150||(tick>>3)%2){rect(OX+v.x-7,OY+v.y-7,14,14,'#f4f0e0');rect(OX+v.x-6,OY+v.y-6,12,12,'#3a3f68');spr('i'+v.k,OX+v.x-5,OY+v.y-5);}
+  for(const f of foes)drawTank(f,a);for(const p of players)drawTank(p,a);
+  for(const b of shots){const x=OX+b.px+(b.x-b.px)*a,y=OY+b.py+(b.y-b.py)*a,v=!(b.d&1);rect(x-(v?1.5:2.5),y-(v?2.5:1.5),v?3:5,v?5:3,'#fff');rect(x-1,y-1,2,2,'#ffb02e');}
+  kere();
+  for(const q of parts)rect(OX+q.x-q.s/2,OY+q.y-q.s/2,q.s,q.s,q.col);
+  for(const q of pops)text(q.s,OX+q.x,OY+q.y,'#ffe45c',1,'c');
+  hud();
+  if(phase!=='play'){rect(W/2-170,104,340,44,'#0b0d2ecc');text(banner,W/2,118,phase==='end'?'#ffe45c':'#fff',2,'c');}
+  if(state==='pause')drawPause();
+}
+function kere(){for(let y=0;y<CH;y+=2)for(let x=0;x<CW;x+=2)if(g[y*CW+x]==='*')dimg(BK['*'],x*8,y*8);}
+function hud(){
+  if(mode===3){text(TNAME[0]+' '+sk[0],20,9,PC[0]);text(TNAME[1]+' '+sk[1],W-20,9,PC[1],1,'r');text('Do '+CIL,W/2,9,'#fff',1,'c');return;}
+  players.forEach((p,i)=>{const x=18+i*86;const s=hlava(picks[p.i]);spr('hl'+picks[p.i],x,8);
+    text(versus()?sk[i]+' b.':'×'+p.lives,x+20,9,PC[p.i]);if(!versus()&&p.mode==='out')text('Konec',x+38,9,'#9aa0b4');});
+  if(!versus()){const z=fronta+foes.length;text('Kolo '+(kolo+1),W-100,9,'#fff',1,'r');text('Robotů '+z,W-18,9,'#ffb02e',1,'r');}
+  else text('Do '+CIL,W-18,9,'#fff',1,'r');
+}
+function drawMenu(){
+  c.globalAlpha=.45;rect(0,0,W,H,'#0b0d1c');c.globalAlpha=1;kere();
+  const D=(i,x,y,d)=>drawTank({i,x,y,px:x,py:y,d,mode:'live',lv:0,sh:0,mv:tick/3},1);
+  const m0=mode;D(0,60+tick*.5%330,232,1);D(1,24,200-tick*.4%180,0);D(2,FW-24,20+tick*.4%190,2);D(3,FW-60-tick*.5%330,8,3);mode=m0;
+  text('Tanková',W/2,26,'#ffe45c',4,'c');text('bitva',W/2,72,'#ff7a5c',4,'c');
+  drawItems();drawFoot(258);
+}
+// ───────── Přenos obrazu na mobily ─────────
+let snC=0;
+function snapGame(){
+  const s={K:kolo,w:sk,f:fronta,Y:mraz,r:verze,
+    P:players.map(p=>[p.i,R1(p.x),R1(p.y),p.d,p.mode,p.lv,p.sh,p.lives,R1(p.mv%1000)]),
+    F:foes.map(f=>[f.id,R1(f.x),R1(f.y),f.d,f.mode,f.k,f.hp,f.bonus,f.t|0,R1(f.mv%1000)]),
+    B:shots.map(b=>[b.id,R1(b.x),R1(b.y),b.d]),U:veci.map(v=>[v.id,v.k,v.x,v.y,v.t]),
+    Z:base.map(z=>[z.x,z.y,z.k,B1(z.dead)]),T:parts.slice(-45).map(q=>[R1(q.x),R1(q.y),R1(q.s),q.col]),O:pops.map(q=>[R1(q.x),R1(q.y),q.s])};
+  if(snC++%30===0)s.G=g.join('');else s.g=zmeny.slice(-25); // celá mapa jednou za vteřinu, jinak jen změny
+  return s;
+}
+let mam=-1;
+function showGame(s,glide){
+  kolo=s.K;sk=s.w;fronta=s.f;mraz=s.Y;
+  const zb=JSON.stringify(s.Z)!==JSON.stringify(base.map(z=>[z.x,z.y,z.k,B1(z.dead)]));
+  if(zb)base=s.Z.map(a=>({x:a[0],y:a[1],k:a[2],dead:a[3]}));
+  if(s.G){if(mam!==s.r||g.join('')!==s.G||zb){g=[...s.G];drawBg();}mam=s.r;}
+  else if(mam>=0&&s.r!==mam){const n=s.r-mam;if(n>0&&n<=s.g.length){for(const[i,ch]of s.g.slice(-n)){g[i]=ch;paintCell(i%CW,i/CW|0);}mam=s.r;}}
+  if(zb)for(const z of base)paintBaze(z);
+  players=s.P.map(a=>glide(players.find(o=>o.i===a[0]),{i:a[0],x:a[1],y:a[2],d:a[3],mode:a[4],lv:a[5],sh:a[6],lives:a[7],mv:a[8]}));
+  foes=s.F.map(a=>glide(foes.find(o=>o.id===a[0]),{e:1,id:a[0],x:a[1],y:a[2],d:a[3],mode:a[4],k:a[5],hp:a[6],bonus:a[7],t:a[8],mv:a[9]}));
+  shots=s.B.map(a=>glide(shots.find(o=>o.id===a[0]),{id:a[0],x:a[1],y:a[2],d:a[3]}));
+  veci=s.U.map(a=>({id:a[0],k:a[1],x:a[2],y:a[3],t:a[4]}));
+  parts=s.T.map(a=>({x:a[0],y:a[1],s:a[2],col:a[3]}));pops=s.O.map(a=>({x:a[0],y:a[1],s:a[2]}));
+}
+startHra();toTitle();
+window.rvacka={show,wake,snapshot,step,get s(){return{mine,code,phoneMsg,pads,state,phase,mode,tick,players,foes,shots,veci,kolo,sk,base,g,S,picks,fronta,verze}},
+  go(m,k){kolo=k||0;startGame(m);phase='play';},mapa(m,n){mode=m;loadMap(n);return g;}};
+</script>
+</body>
+</html>

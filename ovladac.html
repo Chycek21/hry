@@ -69,6 +69,14 @@ body #ab [data-k=f],body #ab [data-k=t]{margin:0}
 body #mid,body.view #mid{position:absolute;left:10px;top:8px;display:grid;gap:6px;padding:0}
 body #mid b,body.view #mid b{width:58px;padding:9px 0;border-radius:12px;font-size:13px}
 body.view #dp,body.view #ab{opacity:.55}
+/* hry, kde se jezdí do čtyř stran */
+body.kriz #pad{--k:min(23vh,11.5vw)}body.kriz.view #pad{--k:min(17vh,8.5vw)}
+body.kriz.view #dp,body.kriz.view #ab{opacity:.4}
+body.kriz #dp{width:calc(var(--k)*3);height:calc(var(--k)*3)}
+body.kriz #dp b{width:var(--k);height:var(--k)}
+body.kriz #dp [data-k=u]{display:grid;left:var(--k);top:0}
+body.kriz #dp [data-k=l]{left:0;top:var(--k)}body.kriz #dp [data-k=r]{right:0;top:var(--k)}
+body.kriz #dp [data-k=d]{left:var(--k);top:calc(var(--k)*2);height:var(--k)}
 }
 </style>
 </head>
@@ -88,7 +96,7 @@ body.view #dp,body.view #ab{opacity:.55}
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
 <label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button>Připojit</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/pad.js?v=5"></script>
+<script src="lib/pad.js?v=6"></script>
 <script>
 {
 'use strict';
@@ -186,7 +194,7 @@ function connect(){
     c.on('open',()=>{if(c!==conn)return;clearTimeout(retry);live=true;seen=Date.now();num={};full=[];document.body.classList.remove('lost');send();show();});
     c.on('data',d=>{if(c!==conn||!d)return;seen=Date.now();
       if(d.s)return game(g=>g.show(d.s,Object.values(num).map(n=>n-1),loud));
-      if(d.n){if(/^[a-z]+\.html$/.test(d.g||''))soubor=d.g;if(d.la){$('la').textContent=d.la;$('lb').textContent=d.lb;}num=d.n;full=d.full||[];show();}
+      if(d.n){if(/^[a-z]+\.html$/.test(d.g||''))soubor=d.g;document.body.classList.toggle('kriz',!!d.kr);if(d.la){$('la').textContent=d.la;$('lb').textContent=d.lb;}num=d.n;full=d.full||[];show();}
       if(d.v){if(d.k&&d.k!=='t')padRumble((navigator.getGamepads()||[])[+d.k.slice(1)],d.v);else if(navigator.vibrate)navigator.vibrate(d.v);}});
     c.on('close',()=>{if(c===conn)again();});
   });
