@@ -4,27 +4,25 @@
 <meta charset="utf-8">
 <title>Lesní výprava</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="lib/dotyk.css?v=5">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
 #box{position:absolute;overflow:hidden}
 #box canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-#touch{display:none;position:absolute;left:0;right:0;bottom:0;padding:14px;justify-content:space-between;align-items:flex-end;pointer-events:none}
-#touch.on{display:flex}#touch.hid{display:none}
-#touch div{display:flex;gap:10px;align-items:flex-end}
-#touch button{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;min-width:66px;height:66px;border:3px solid #ffffff99;border-radius:16px;background:#1b1f4a80;color:#fff;font:inherit;font-size:22px}
-#touch #td{min-width:52px;height:52px}
-#touch #tb{background:#2f7d4680;font-size:16px}#touch #tf{min-width:88px;height:80px;background:#d8433b80;font-size:18px}
-#touch #tm{min-width:58px;height:42px;font-size:14px}
+
 </style>
 </head>
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
-<div id="touch"><div><button id="tl" aria-label="Vlevo">◀</button><button id="td" aria-label="Dolů, vlézt do nory">▼</button><button id="tr" aria-label="Vpravo">▶</button></div><button id="tm">Menu</button><div><button id="tb">Běh<br>hod</button><button id="tf">Skok</button></div></div>
-<script src="lib/pad.js?v=4"></script>
+<div id="touch" class="dolu"><div><button id="tl" aria-label="Vlevo">◀</button><button id="td" aria-label="Dolů, vlézt do nory">▼</button><button id="tr" aria-label="Vpravo">▶</button></div><button id="tm">Menu</button><div><button id="tb">Běh<br>hod</button><button id="tf">Skok</button></div></div>
+<script src="lib/pad.js?v=5"></script>
 <script>const HRA={soubor:'vyprava.html',a:'skok',b:'běh a hod',skok:true,dokola:false,vic:0};</script>
-<script src="lib/zviratka.js?v=4"></script>
-<script src="lib/jadro.js?v=4"></script>
+<script src="lib/zviratka.js?v=5"></script>
+<script src="lib/jadro.js?v=5"></script>
 <script>
 'use strict';
 // ───────── Konstanty ─────────
@@ -355,7 +353,7 @@ function loadKolo(i){
 }
 
 // ───────── Stav hry ─────────
-let kolo=0,areas=loadKolo(0),ai=0,A=areas[0],foes=[],items=[],shots=[],parts=[],pops=[],cam=0,pcam=0,lt=0,cpx=40,lives=5,zaludy=0,warpT=0,lead=0,nikdo=0,foeId=0,najdal=store.get('vyprava.kolo',0);
+let kolo=0,areas=loadKolo(0),ai=0,A=areas[0],foes=[],items=[],shots=[],parts=[],pops=[],cam=0,pcam=0,lt=0,cpx=110,lives=5,zaludy=0,warpT=0,lead=0,nikdo=0,foeId=0,najdal=store.get('vyprava.kolo',0);
 const PAGES={
   main:()=>[
     ['1 hráč',()=>startPick(0,startGame)],
@@ -377,7 +375,7 @@ function startGame(){
   lives=5;zaludy=0;sfx.start();enterKolo(true);
 }
 function enterKolo(fresh){
-  if(fresh){areas=loadKolo(kolo);cpx=40;}
+  if(fresh){areas=loadKolo(kolo);cpx=110;}
   ai=0;A=areas[0];lt=0;resetFoes();
   place(cpx,groundY(cpx));for(const p of players){p.mode='live';p.hp=Math.max(2,fresh?p.hp:0);if(!fresh)p.sila=0;p.zm=0;p.inv=90;}
   cam=pcam=camGoal();phase='ready';pt=100;banner=(kolo+1)+'. '+KOLA[kolo].n;state='play';music();drawBg();
@@ -533,7 +531,7 @@ function contacts(){
 function toArea(n){
   if(n===ai)return;
   ai=n;A=areas[n];resetFoes();lt=0;
-  const at=n?{x:40,y:groundY(40)}:A.Q;
+  const at=n?{x:110,y:15*T}:A.Q;
   place(at.x+(n?0:players.length*5),at.y);for(const p of players){p.mode='live';p.hp=Math.max(p.hp,1);p.inv=60;} // všichni jdou za vedoucím
   cam=pcam=camGoal();music();drawBg();
 }
