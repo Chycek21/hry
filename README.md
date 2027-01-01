@@ -6,6 +6,8 @@
 - **Tanková bitva** (obrana základny, 1 proti 1, 2 proti 2, všichni proti všem): https://chycek21.github.io/hry/tanky.html
 - **Bowling** (hází se mávnutím mobilu): https://chycek21.github.io/hry/bowling.html
 - **Tenis** (mobil je raketa, švih se pozná bez tlačítka): https://chycek21.github.io/hry/tenis.html
+- **Zvířecí závody** (semafor a vajíčko na lžíci, běhá se na místě s mobilem): https://chycek21.github.io/hry/zavody.html
+- **Cornhole** (házení pytlíků na desku): https://chycek21.github.io/hry/cornhole.html
 
 Společný základ her je v `lib/jadro.js`, zvířátka v `lib/zviratka.js`.
 
