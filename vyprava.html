@@ -405,7 +405,8 @@ function physics(p,q){
   if(q.jp)p.jb=7;else if(p.jb>0)p.jb--;
   if(p.ground)p.co=6;else if(p.co>0)p.co--;
   let jumped=false;
-  if(p.jb>0&&p.co>0){p.vy=JUMP-Math.abs(p.vx)*.16;p.ground=false;p.on=null;p.jb=p.co=0;p.boost=false;jumped=true;}
+  if(p.jb>0&&p.co>0){p.vy=(JUMP-Math.abs(p.vx)*.16)*(p.sila?1.225:1); // velké zvířátko vyskočí o polovinu výš
+    p.ground=false;p.on=null;p.jb=p.co=0;p.boost=false;jumped=true;}
   // jízda na pohyblivé lávce
   if(p.on&&p.ground){const d=p.on.x-p.on.px;if(!blocked(p.x+d,p.y,vys(p)))p.x+=d;}
   p.vy=Math.min(VMAX,p.vy+(p.vy<0&&(q.f||p.boost)?GHOLD:GFALL));if(p.vy>=0)p.boost=false;
