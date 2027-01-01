@@ -24,3 +24,7 @@ Balónková rvačka je v `balonky.html`, úvodní stránka v `index.html` (sezna
 ## Mobily a statistiky
 
 Mobily se připojí na úvodní stránce (QR kód) a přecházejí samy do každé hry. Každý mobil má stálé id, přezdívku a naposledy zvolené zvířátko. Čas, dohrané hry, výhry a rekordy se ukládají v mobilu a na zařízení, kde hra běží; nikam jinam se neposílají. Kód je v `lib/profil.js` a `lib/spojeni.js`; nová hra dodá jen funkci `vysledek()`.
+
+## Trénink hodů (bowling)
+
+Nastavení → Trénink hodů. Po každém hodu je vidět směr, síla, faleš a stopa koule. Na mobilu jde tlačítkem „Nastavit hod podle mě“ změřit tři hody a přizpůsobit podle nich směr i sílu; nastavení zůstane uložené v mobilu (`rvacka.hod`).

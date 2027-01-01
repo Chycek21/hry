@@ -96,6 +96,7 @@ body.mava #pad{display:none!important}
 #move.ne #mh{opacity:.35}
 #mt{margin:8px 0 0;font-size:19px;text-align:center;max-width:30ch}
 #mr0{display:flex;gap:12px;margin-top:auto}#mr0 button{min-width:84px;height:62px;font-size:22px}#mr0 #ms{font-size:16px;min-width:96px}
+#mn{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#mn button{min-height:46px;padding:0 16px;font-size:15px;border-width:2px;border-radius:14px}#mn #mu{border-color:#ffe45c}
 #move #mm,#move #mk{position:absolute;top:52px;height:38px;font-size:13px;border-width:2px;border-radius:12px}
 #move #mm{left:10px;width:58px}#move #mk{right:10px;padding:0 12px}
 .view #move #mm{top:8px}.view #move #mk{top:8px;right:84px}
@@ -105,6 +106,9 @@ body.mava #pad{display:none!important}
 .view #move #mh{width:15vw;opacity:.7}
 #move.ne #mh{opacity:.3}
 #mr0{position:absolute;left:14px;bottom:14px}
+body.mava:not(.view) #foot{justify-content:flex-end}
+.view #move #mk{right:auto;left:10px;top:54px;width:58px;height:46px;padding:0}
+#mn{position:absolute;left:50%;top:54%;transform:translateX(-50%);width:36vw}.view #mn{top:8px;width:auto}.view #mn button{min-height:36px;font-size:13px}
 #mt{position:absolute;left:50%;top:26%;transform:translateX(-50%);margin:0}
 .view #mt{top:auto;bottom:14px;left:62%;max-width:24ch;background:#0b0d2ecc;border-radius:12px;padding:6px 14px;font-size:15px}
 }
@@ -120,6 +124,7 @@ body.mava #pad{display:none!important}
 <button id="fs" type="button" aria-label="Celá obrazovka" hidden>⛶</button>
 <div id="relay" hidden><h1>Mobil přeposílá ovladače</h1><p>Spáruj ovladače v nastavení Bluetooth tohoto mobilu a na každém stiskni libovolné tlačítko. Nech tuhle stránku otevřenou.</p></div>
 <div id="move" hidden><button id="mm" type="button">Menu</button><button id="mk" type="button"></button><button id="mh" type="button">Drž</button><p id="mt"></p>
+<div id="mn" hidden><button id="mu" type="button">Nastavit hod podle mě</button><button id="mz" type="button">Běžný hod</button></div>
 <div id="mr0"><button id="ml" type="button" aria-label="Vlevo">◀</button><button id="ms" type="button">Místo / směr</button><button id="mr" type="button" aria-label="Vpravo">▶</button></div></div>
 <div id="top" role="status"></div>
 <div id="foot"><div id="list" style="display:contents"></div><button id="tog" type="button"></button><button id="vt" type="button"></button><button id="st" type="button"></button><button id="sts" type="button">Statistiky</button><button id="more" class="v" type="button">Volby</button></div>
@@ -130,10 +135,10 @@ body.mava #pad{display:none!important}
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
 <label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button>Připojit</button><button id="stb" type="button">Moje statistiky</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/hry.js?v=12"></script>
-<script src="lib/profil.js?v=12"></script>
-<script src="lib/pad.js?v=12"></script>
-<script src="lib/pohyb.js?v=12"></script>
+<script src="lib/hry.js?v=13"></script>
+<script src="lib/profil.js?v=13"></script>
+<script src="lib/pad.js?v=13"></script>
+<script src="lib/pohyb.js?v=13"></script>
 <script>
 {
 'use strict';
@@ -149,6 +154,7 @@ let me;try{me=sessionStorage.getItem('rvacka.id');if(!me){me=Math.random().toStr
 
 // ── Dotyk: tlačítko určuje poloha prstu, takže jde po křížku klouzat ──
 const fingers=new Map();
+let tren=false;// trénink hodů
 let mb=0,mv=0,na=-1; // tlačítka u mávání, hra s máváním, kdo je na řadě
 function hit(x,y){
   if(innerWidth>innerHeight){ // naležato: nejbližší tlačítko, prst může mezi nimi klouzat
@@ -222,10 +228,15 @@ const jaNaRade=()=>!!num.t&&(Array.isArray(na)?na.includes(num.t-1):na===num.t-1
 function mavani(){
   const je=!!(mv&&(Array.isArray(na)||na>=0)&&live&&disp.checked),ja=jaNaRade();
   $('move').hidden=!je;document.body.classList.toggle('mava',je);$('move').classList.toggle('ne',!ja);
-  if(je)$('mt').textContent=rada||(!ja?(Array.isArray(na)?'Počkej, teď hází někdo jiný.':'Teď hraje hráč '+(na+1)):pohybJe()?'Jsi na řadě! Displej '+(pohybLevak?'doleva, pravá':'doprava, levá')+' hrana míří ke kuželkám. Drž, mávni a pusť.':'Jsi na řadě! Ťukni pro sílu a znovu pro hod.');
+  if(je)$('mt').textContent=rada||(!ja?(tren?'Koule se kutálí…':Array.isArray(na)?'Počkej, teď hází někdo jiný.':'Teď hraje hráč '+(na+1)):tren&&pohybKal?'Hoď třikrát rovně a tak silně, jak ti to vyhovuje. Hod '+(pohybKal.length+1)+' ze 3.':tren&&pohybJe()?'Trénink: házej, kdy chceš. Displej '+(pohybLevak?'doleva':'doprava')+', drž, mávni a pusť.':pohybJe()?'Jsi na řadě! Displej '+(pohybLevak?'doleva, pravá':'doprava, levá')+' hrana míří ke kuželkám. Drž, mávni a pusť.':'Jsi na řadě! Ťukni pro sílu a znovu pro hod.');
   $('mh').textContent=pohybJe()?'Drž':'Hod';$('mk').textContent=pohybLevak?'Levá ruka':'Pravá ruka';$('mk').hidden=!pohybJe();
+  $('mn').hidden=!tren||!pohybJe();$('mu').textContent=pohybKal?'Zrušit nastavování':'Nastavit hod podle mě';$('mz').hidden=!!pohybKal||!pohybMuj();
 }
-function rekni(t){rada=t;mavani();setTimeout(()=>{rada='';mavani();},1600);}
+let radaT=0;
+function rekni(t,ms){rada=t;mavani();clearTimeout(radaT);radaT=setTimeout(()=>{rada='';mavani();},ms||1600);}
+$('mu').addEventListener('click',()=>{pohybKalibruj(!pohybKal);rada='';mavani();});
+$('mz').addEventListener('click',()=>{pohybUloz(null);rekni('Hod je zpátky v běžném nastavení.');});
+setInterval(()=>{const s=tren&&jaNaRade()?pohybZive():0;if(s>.03&&conn&&conn.open)try{conn.send({zi:Math.round(s*100)/100});}catch(e){}},60);
 for(const[i,b]of[['ml',1],['mr',2],['ms',4],['mm',128]]){const e=$(i);
   e.addEventListener('pointerdown',v=>{v.preventDefault();mb|=b;update();if(e.setPointerCapture)e.setPointerCapture(v.pointerId);});
   for(const n of['pointerup','pointercancel'])e.addEventListener(n,()=>{mb&=~b;update();});}
@@ -235,11 +246,13 @@ $('mh').addEventListener('pointerdown',v=>{v.preventDefault();hodId=v.pointerId;
   if(pohybJe())pohybStart();else{mb|=16;update();}});
 for(const n of['pointerup','pointercancel'])$('mh').addEventListener(n,v=>{if(v.pointerId!==hodId)return;hodId=null;$('mh').classList.remove('on');
   if(mb&16){mb&=~16;update();return;}
-  const h=pohybKonec();if(!jaNaRade())return;
+  if(!jaNaRade()){pohybZrus();return;}
+  const h=pohybKonec();
   if(!h){rekni('Mávni víc a pusť až při švihu.');return;}
   if(navigator.vibrate)navigator.vibrate(60);
   if(conn&&conn.open)try{conn.send({p:{t:0},w:vis.checked?1:0,h});}catch(e){}
-  rekni(h.s>.75?'Pořádná rána!':'Koule letí!');});
+  if(tren)rekni(h.k===3?'Hotovo! Hod je nastavený podle tebe.':(Math.abs(h.d)<=7?'Rovně':Math.abs(h.d)+'° '+(h.d<0?'doleva':'doprava'))+', síla '+Math.round(h.s*100)+' %',3200);
+  else rekni(h.s>.75?'Pořádná rána!':'Koule letí!');});
 setInterval(mavani,500);
 
 // ── Přezdívka a statistiky (zůstávají uložené v tomhle mobilu) ──
@@ -276,7 +289,7 @@ function connect(){
       if(d.s)return game(g=>g.show(d.s,Object.values(num).map(n=>n-1),loud));
       if(Number.isInteger(d.zv)){Profil.pis('zvire',d.zv);return;} // zvířátko, které si hráč naposledy vybral
       if(d.st){if(Profil.idOk(d.z)){const s=Profil.cti('stat',{});s[d.z]=Profil.cast(d.st);Profil.pis('stat',s);if(!$('sta').hidden)statistiky();}return;}
-      if(d.n){doma=typeof d.u==='string'?d.u.slice(0,40):'';if(/^[a-z]+\.html$/.test(d.g||''))soubor=d.g;document.body.classList.toggle('kriz',!!d.kr);const bylo=mv;mv=d.mv?1:0;na=d.na===undefined?-1:d.na;
+      if(d.n){doma=typeof d.u==='string'?d.u.slice(0,40):'';if(/^[a-z]+\.html$/.test(d.g||''))soubor=d.g;document.body.classList.toggle('kriz',!!d.kr);const bylo=mv;mv=d.mv?1:0;na=d.na===undefined?-1:d.na;if(tren&&!d.tr)pohybKalibruj(false);tren=!!d.tr;
         if(bylo!==mv&&fsOn()&&screen.orientation&&screen.orientation.lock)screen.orientation.lock(mv?'portrait':'landscape').catch(()=>{}); // mává se s mobilem na výšku
         mavani();if(d.la){$('la').textContent=d.la;$('lb').textContent=d.lb;}num=d.n;full=d.full||[];show();}
       if(d.v){if(d.k&&d.k!=='t')padRumble((navigator.getGamepads()||[])[+d.k.slice(1)],d.v);else if(navigator.vibrate)navigator.vibrate(d.v);}});
