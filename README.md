@@ -1,4 +1,11 @@
-# Balónková rvačka
+# Hry se zvířátky
+
+- **Balónková rvačka:** https://chycek21.github.io/rvacka/
+- **Lesní výprava** (skákačka pro 1–4 hráče, kameru vede hráč 1): https://chycek21.github.io/rvacka/vyprava.html
+
+Společný základ obou her je v `lib/jadro.js`, zvířátka v `lib/zviratka.js`.
+
+## Balónková rvačka
 
 Retro hra do prohlížeče pro 1–4 hráče: https://chycek21.github.io/rvacka/
 

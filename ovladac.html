@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<title>Ovladač – Balónková rvačka</title>
+<title>Ovladač ke hře</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#171a4d">
 <style>
@@ -54,7 +54,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 <div id="pad">
   <div id="dp"><i class="h"></i><i class="v"></i><b data-k="l">◀</b><b data-k="r">▶</b><b data-k="u">▲</b><b data-k="d">▼</b></div>
   <div id="mid"><b data-k="back">Menu</b><b data-k="start">Start</b></div>
-  <div id="ab"><b data-k="t">B<small>držet</small></b><b data-k="f">A<small>mávat</small></b></div>
+  <div id="ab"><b data-k="t">B<small id="lb">držet</small></b><b data-k="f">A<small id="la">mávat</small></b></div>
 </div>
 <div id="relay" hidden><h1>Mobil přeposílá ovladače</h1><p>Spáruj ovladače v nastavení Bluetooth tohoto mobilu a na každém stiskni libovolné tlačítko. Nech tuhle stránku otevřenou.</p></div>
 <div id="top" role="status"></div>
@@ -64,7 +64,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
 <label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button>Připojit</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/pad.js"></script>
+<script src="lib/pad.js?v=3"></script>
 <script>
 {
 'use strict';
@@ -72,7 +72,7 @@ const $=i=>document.getElementById(i),BIT={l:1,r:2,u:4,d:8,f:16,t:32,start:64,ba
 const pad=$('pad'),els=[...document.querySelectorAll('[data-k]')],top_=$('top'),disp=$('disp'),vis=$('vis'),view=$('view');
 const onPhones=/hra/.test(location.hash); // hra běží na mobilu, ne na televizi
 vis.checked=onPhones;let loud=onPhones;
-let num={},full=[],gps=new Map(); // gps: spárované ovladače, index → stisknutá tlačítka
+let soubor='',num={},full=[],gps=new Map(); // gps: spárované ovladače, index → stisknutá tlačítka
 try{disp.checked=localStorage.getItem('rvacka.disp')!=='0';}catch(e){}
 let bits=0,conn=null,peer=null,code='',lock=null,retry=0,seen=0,live=false;
 let me;try{me=sessionStorage.getItem('rvacka.id');if(!me){me=Math.random().toString(36).slice(2,10);sessionStorage.setItem('rvacka.id',me);}}catch(e){me=Math.random().toString(36).slice(2,10);}
@@ -123,7 +123,7 @@ function show(){
   $('relay').hidden=disp.checked||vis.checked;pad.style.visibility=disp.checked?'':'hidden';$('tog').textContent=disp.checked?'Displej: hraje':'Displej: nehraje';
   $('vt').textContent=vis.checked?'Obraz: ano':'Obraz: ne';$('st').textContent=loud?'Zvuk: ano':'Zvuk: ne';$('st').hidden=!vis.checked;
   const v=vis.checked&&live;view.hidden=!v;document.body.classList.toggle('view',v);
-  if(vis.checked&&!view.src)view.src='index.html#divak';
+  if(vis.checked&&soubor&&view.dataset.f!==soubor){view.dataset.f=soubor;view.src=soubor+'#divak';}
   const who=k=>num[k]?'hráč '+num[k]:full.includes(k)?'plno':'…';
   $('list').textContent='';let n=0;
   for(const i of gps.keys()){const e=document.createElement('span');e.textContent='Ovladač '+(++n)+': '+who('g'+i);$('list').append(e);}
@@ -156,7 +156,7 @@ function connect(){
     c.on('open',()=>{if(c!==conn)return;clearTimeout(retry);live=true;seen=Date.now();num={};full=[];document.body.classList.remove('lost');send();show();});
     c.on('data',d=>{if(c!==conn||!d)return;seen=Date.now();
       if(d.s)return game(g=>g.show(d.s,Object.values(num).map(n=>n-1),loud));
-      if(d.n){num=d.n;full=d.full||[];show();}
+      if(d.n){if(/^[a-z]+\.html$/.test(d.g||''))soubor=d.g;if(d.la){$('la').textContent=d.la;$('lb').textContent=d.lb;}num=d.n;full=d.full||[];show();}
       if(d.v){if(d.k&&d.k!=='t')padRumble((navigator.getGamepads()||[])[+d.k.slice(1)],d.v);else if(navigator.vibrate)navigator.vibrate(d.v);}});
     c.on('close',()=>{if(c===conn)again();});
   });
