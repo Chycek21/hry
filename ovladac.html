@@ -78,6 +78,20 @@ body.kriz #dp [data-k=u]{display:grid;left:var(--k);top:0}
 body.kriz #dp [data-k=l]{left:0;top:var(--k)}body.kriz #dp [data-k=r]{right:0;top:var(--k)}
 body.kriz #dp [data-k=d]{left:var(--k);top:calc(var(--k)*2);height:var(--k)}
 }
+/* mávání mobilem (bowling) */
+#move{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3vh;padding:60px 16px 70px;background:linear-gradient(#2c2768,#171a4d);touch-action:none}
+.view #move{background:none;padding-bottom:20px}
+#move p{margin:0;font-size:20px;text-align:center;max-width:26ch;min-height:2.6em;display:grid;place-items:center}
+.view #move p{background:#0b0d2ecc;border-radius:12px;padding:6px 14px;font-size:16px;min-height:0}
+#move button{border:3px solid #8f93bd;border-radius:18px;background:#0b0d2e;color:#fff;font:inherit;touch-action:none}
+#mh{width:min(62vw,36vh);aspect-ratio:1;border-radius:50%!important;border:0!important;background:#ffb02e!important;color:#22070d!important;font-size:26px!important;box-shadow:0 9px 0 #a85f12}
+#mh.on{background:#5fd46a!important;box-shadow:none;transform:translateY(8px)}
+#move.ne #mh{opacity:.35}
+#mr0{display:flex;gap:12px}#mr0 button{min-width:84px;height:64px;font-size:22px}#mr0 #ms{font-size:16px;min-width:96px}
+body.mava #pad{display:none!important}
+.view #mm{top:8px!important}
+#mm{position:absolute;left:10px;top:52px;width:58px;height:38px;font-size:13px!important;border-width:2px!important;border-radius:12px!important}
+@media(orientation:landscape){body:not(.view) #mt{position:absolute;left:50%;top:26%;transform:translateX(-50%)}#move{flex-direction:row;justify-content:space-between;align-items:flex-end;padding:16px 24px 20px}#mr0{order:-1}#mh{width:min(30vw,46vh)}}
 </style>
 </head>
 <body>
@@ -89,6 +103,8 @@ body.kriz #dp [data-k=d]{left:var(--k);top:calc(var(--k)*2);height:var(--k)}
 </div>
 <button id="fs" type="button" aria-label="Celá obrazovka" hidden>⛶</button>
 <div id="relay" hidden><h1>Mobil přeposílá ovladače</h1><p>Spáruj ovladače v nastavení Bluetooth tohoto mobilu a na každém stiskni libovolné tlačítko. Nech tuhle stránku otevřenou.</p></div>
+<div id="move" hidden><button id="mm" type="button">Menu</button><p id="mt"></p><button id="mh" type="button">Drž</button>
+<div id="mr0"><button id="ml" type="button" aria-label="Vlevo">◀</button><button id="ms" type="button">Místo / směr</button><button id="mr" type="button" aria-label="Vpravo">▶</button></div></div>
 <div id="top" role="status"></div>
 <div id="foot"><div id="list" style="display:contents"></div><button id="tog" type="button"></button><button id="vt" type="button"></button><button id="st" type="button"></button><button id="more" class="v" type="button">Volby</button></div>
 <form id="join"><h1>Mobil jako ovladač</h1><p id="msg">Opiš kód, který vidíš ve hře.</p>
@@ -96,7 +112,8 @@ body.kriz #dp [data-k=d]{left:var(--k);top:calc(var(--k)*2);height:var(--k)}
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
 <label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button>Připojit</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/pad.js?v=8"></script>
+<script src="lib/pad.js?v=9"></script>
+<script src="lib/pohyb.js?v=9"></script>
 <script>
 {
 'use strict';
@@ -111,6 +128,7 @@ let me;try{me=sessionStorage.getItem('rvacka.id');if(!me){me=Math.random().toStr
 
 // ── Dotyk: tlačítko určuje poloha prstu, takže jde po křížku klouzat ──
 const fingers=new Map();
+let mb=0,mv=0,na=-1; // tlačítka u mávání, hra s máváním, kdo je na řadě
 function hit(x,y){
   if(innerWidth>innerHeight){ // naležato: nejbližší tlačítko, prst může mezi nimi klouzat
     let m=0,bd=26;
@@ -131,7 +149,7 @@ function hit(x,y){
   return best?BIT[best]:0;
 }
 function update(){
-  let m=0;for(const v of fingers.values())m|=v;
+  let m=mb;for(const v of fingers.values())m|=v;
   if(m===bits)return;
   if(m&~bits&&navigator.vibrate)navigator.vibrate(8);
   bits=m;for(const e of els)e.classList.toggle('on',!!(bits&BIT[e.dataset.k]));send();
@@ -177,6 +195,29 @@ $('st').addEventListener('click',()=>{loud=!loud;game(g=>g.wake());show();});
 $('more').addEventListener('click',()=>document.body.classList.toggle('more'));
 function game(f){try{const g=view.contentWindow&&view.contentWindow.rvacka;if(g)f(g);}catch(e){}}
 
+// ── Mávání ──
+let rada='';
+function mavani(){
+  const je=!!(mv&&na>=0&&live&&disp.checked),ja=num.t&&na===num.t-1;
+  $('move').hidden=!je;document.body.classList.toggle('mava',je);$('move').classList.toggle('ne',!ja);
+  if(je)$('mt').textContent=rada||(!ja?'Teď hraje hráč '+(na+1):pohybJe()?'Jsi na řadě! Drž tlačítko, mávni dopředu a pusť.':'Jsi na řadě! Ťukni pro sílu a znovu pro hod.');
+  $('mh').textContent=pohybJe()?'Drž':'Hod';
+}
+function rekni(t){rada=t;mavani();setTimeout(()=>{rada='';mavani();},1600);}
+for(const[i,b]of[['ml',1],['mr',2],['ms',4],['mm',128]]){const e=$(i);
+  e.addEventListener('pointerdown',v=>{v.preventDefault();mb|=b;update();if(e.setPointerCapture)e.setPointerCapture(v.pointerId);});
+  for(const n of['pointerup','pointercancel'])e.addEventListener(n,()=>{mb&=~b;update();});}
+$('mh').addEventListener('pointerdown',v=>{v.preventDefault();$('mh').classList.add('on');$('mh').setPointerCapture(v.pointerId);screenOn();
+  if(pohybJe())pohybStart();else{mb|=16;update();}});
+for(const n of['pointerup','pointercancel'])$('mh').addEventListener(n,()=>{$('mh').classList.remove('on');
+  if(mb&16){mb&=~16;update();return;}
+  const h=pohybKonec();if(!num.t||na!==num.t-1)return;
+  if(!h||n==='pointercancel'){rekni('Mávni víc a pusť až při švihu.');return;}
+  if(navigator.vibrate)navigator.vibrate(60);
+  if(conn&&conn.open)try{conn.send({p:{t:0},w:vis.checked?1:0,h});}catch(e){}
+  rekni(h.s>.75?'Pořádná rána!':'Koule letí!');});
+setInterval(mavani,500);
+
 // ── Spojení se hrou ──
 function status(t){top_.textContent=t;}
 function fail(t){live=false;show();clearTimeout(retry);$('join').hidden=false;$('msg').textContent=t;}
@@ -194,7 +235,9 @@ function connect(){
     c.on('open',()=>{if(c!==conn)return;clearTimeout(retry);live=true;seen=Date.now();num={};full=[];document.body.classList.remove('lost');send();show();});
     c.on('data',d=>{if(c!==conn||!d)return;seen=Date.now();
       if(d.s)return game(g=>g.show(d.s,Object.values(num).map(n=>n-1),loud));
-      if(d.n){if(/^[a-z]+\.html$/.test(d.g||''))soubor=d.g;document.body.classList.toggle('kriz',!!d.kr);if(d.la){$('la').textContent=d.la;$('lb').textContent=d.lb;}num=d.n;full=d.full||[];show();}
+      if(d.n){if(/^[a-z]+\.html$/.test(d.g||''))soubor=d.g;document.body.classList.toggle('kriz',!!d.kr);const bylo=mv;mv=d.mv?1:0;na=d.na===undefined?-1:d.na;
+        if(bylo!==mv&&fsOn()&&screen.orientation&&screen.orientation.lock)screen.orientation.lock(mv?'portrait':'landscape').catch(()=>{}); // mává se s mobilem na výšku
+        mavani();if(d.la){$('la').textContent=d.la;$('lb').textContent=d.lb;}num=d.n;full=d.full||[];show();}
       if(d.v){if(d.k&&d.k!=='t')padRumble((navigator.getGamepads()||[])[+d.k.slice(1)],d.v);else if(navigator.vibrate)navigator.vibrate(d.v);}});
     c.on('close',()=>{if(c===conn)again();});
   });
@@ -213,7 +256,7 @@ $('join').addEventListener('submit',e=>{
   e.preventDefault();const v=$('code').value.replace(/\D/g,'');
   if(v.length!==6){$('msg').textContent='Kód má šest číslic.';return;}
   code=v;$('join').hidden=true;$('code').blur();connect();screenOn();
-  naCelou();
+  pohybPovol();naCelou();
 });
 show();
 // celá obrazovka (iPhone ji ve webové stránce neumí, tam se tlačítko neukáže)
