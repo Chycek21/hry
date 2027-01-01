@@ -78,20 +78,29 @@ body.kriz #dp [data-k=u]{display:grid;left:var(--k);top:0}
 body.kriz #dp [data-k=l]{left:0;top:var(--k)}body.kriz #dp [data-k=r]{right:0;top:var(--k)}
 body.kriz #dp [data-k=d]{left:var(--k);top:calc(var(--k)*2);height:var(--k)}
 }
-/* mávání mobilem (bowling) */
-#move{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3vh;padding:60px 16px 70px;background:linear-gradient(#2c2768,#171a4d);touch-action:none}
-.view #move{background:none;padding-bottom:20px}
-#move p{margin:0;font-size:20px;text-align:center;max-width:26ch;min-height:2.6em;display:grid;place-items:center}
-.view #move p{background:#0b0d2ecc;border-radius:12px;padding:6px 14px;font-size:16px;min-height:0}
-#move button{border:3px solid #8f93bd;border-radius:18px;background:#0b0d2e;color:#fff;font:inherit;touch-action:none}
-#mh{width:min(62vw,36vh);aspect-ratio:1;border-radius:50%!important;border:0!important;background:#ffb02e!important;color:#22070d!important;font-size:26px!important;box-shadow:0 9px 0 #a85f12}
-#mh.on{background:#5fd46a!important;box-shadow:none;transform:translateY(8px)}
-#move.ne #mh{opacity:.35}
-#mr0{display:flex;gap:12px}#mr0 button{min-width:84px;height:64px;font-size:22px}#mr0 #ms{font-size:16px;min-width:96px}
+/* mávání mobilem (bowling): velké tlačítko nahoře, ať se telefon dobře drží a palec ho najde poslepu */
 body.mava #pad{display:none!important}
-.view #mm{top:8px!important}
-#mm{position:absolute;left:10px;top:52px;width:58px;height:38px;font-size:13px!important;border-width:2px!important;border-radius:12px!important}
-@media(orientation:landscape){body:not(.view) #mt{position:absolute;left:50%;top:26%;transform:translateX(-50%)}#move{flex-direction:row;justify-content:space-between;align-items:flex-end;padding:16px 24px 20px}#mr0{order:-1}#mh{width:min(30vw,46vh)}}
+#move{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:2.4vh;padding:100px 16px 74px;background:linear-gradient(#2c2768,#171a4d);touch-action:none}
+.view #move{background:none;padding:calc(56vw + 72px) 16px 16px}
+#move button{border:3px solid #8f93bd;border-radius:18px;background:#0b0d2e;color:#fff;font:inherit;touch-action:none}
+#move #mh{width:100%;max-width:460px;height:36vh;border-radius:34px;border:0;background:#ffb02e;color:#22070d;font-size:30px;box-shadow:0 9px 0 #a85f12}
+.view #move #mh{height:26vh}
+#move #mh.on{background:#5fd46a;box-shadow:none;transform:translateY(8px)}
+#move.ne #mh{opacity:.35}
+#mt{margin:8px 0 0;font-size:19px;text-align:center;max-width:30ch}
+#mr0{display:flex;gap:12px;margin-top:auto}#mr0 button{min-width:84px;height:62px;font-size:22px}#mr0 #ms{font-size:16px;min-width:96px}
+#move #mm,#move #mk{position:absolute;top:52px;height:38px;font-size:13px;border-width:2px;border-radius:12px}
+#move #mm{left:10px;width:58px}#move #mk{right:10px;padding:0 12px}
+.view #move #mm{top:8px}.view #move #mk{top:8px;right:84px}
+@media(orientation:landscape){
+#move,.view #move{display:block;padding:0}
+#move #mh,.view #move #mh{position:absolute;right:16px;top:98px;width:min(30vw,300px);height:48vh;opacity:.9}
+.view #move #mh{width:15vw;opacity:.7}
+#move.ne #mh{opacity:.3}
+#mr0{position:absolute;left:14px;bottom:14px}
+#mt{position:absolute;left:50%;top:26%;transform:translateX(-50%);margin:0}
+.view #mt{top:auto;bottom:14px;left:62%;max-width:24ch;background:#0b0d2ecc;border-radius:12px;padding:6px 14px;font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -103,7 +112,7 @@ body.mava #pad{display:none!important}
 </div>
 <button id="fs" type="button" aria-label="Celá obrazovka" hidden>⛶</button>
 <div id="relay" hidden><h1>Mobil přeposílá ovladače</h1><p>Spáruj ovladače v nastavení Bluetooth tohoto mobilu a na každém stiskni libovolné tlačítko. Nech tuhle stránku otevřenou.</p></div>
-<div id="move" hidden><button id="mm" type="button">Menu</button><p id="mt"></p><button id="mh" type="button">Drž</button>
+<div id="move" hidden><button id="mm" type="button">Menu</button><button id="mk" type="button"></button><button id="mh" type="button">Drž</button><p id="mt"></p>
 <div id="mr0"><button id="ml" type="button" aria-label="Vlevo">◀</button><button id="ms" type="button">Místo / směr</button><button id="mr" type="button" aria-label="Vpravo">▶</button></div></div>
 <div id="top" role="status"></div>
 <div id="foot"><div id="list" style="display:contents"></div><button id="tog" type="button"></button><button id="vt" type="button"></button><button id="st" type="button"></button><button id="more" class="v" type="button">Volby</button></div>
@@ -112,8 +121,8 @@ body.mava #pad{display:none!important}
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
 <label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button>Připojit</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/pad.js?v=9"></script>
-<script src="lib/pohyb.js?v=9"></script>
+<script src="lib/pad.js?v=10"></script>
+<script src="lib/pohyb.js?v=10"></script>
 <script>
 {
 'use strict';
@@ -200,13 +209,14 @@ let rada='';
 function mavani(){
   const je=!!(mv&&na>=0&&live&&disp.checked),ja=num.t&&na===num.t-1;
   $('move').hidden=!je;document.body.classList.toggle('mava',je);$('move').classList.toggle('ne',!ja);
-  if(je)$('mt').textContent=rada||(!ja?'Teď hraje hráč '+(na+1):pohybJe()?'Jsi na řadě! Drž tlačítko, mávni dopředu a pusť.':'Jsi na řadě! Ťukni pro sílu a znovu pro hod.');
-  $('mh').textContent=pohybJe()?'Drž':'Hod';
+  if(je)$('mt').textContent=rada||(!ja?'Teď hraje hráč '+(na+1):pohybJe()?'Jsi na řadě! Displej '+(pohybLevak?'doleva, pravá':'doprava, levá')+' hrana míří ke kuželkám. Drž, mávni a pusť.':'Jsi na řadě! Ťukni pro sílu a znovu pro hod.');
+  $('mh').textContent=pohybJe()?'Drž':'Hod';$('mk').textContent=pohybLevak?'Levá ruka':'Pravá ruka';$('mk').hidden=!pohybJe();
 }
 function rekni(t){rada=t;mavani();setTimeout(()=>{rada='';mavani();},1600);}
 for(const[i,b]of[['ml',1],['mr',2],['ms',4],['mm',128]]){const e=$(i);
   e.addEventListener('pointerdown',v=>{v.preventDefault();mb|=b;update();if(e.setPointerCapture)e.setPointerCapture(v.pointerId);});
   for(const n of['pointerup','pointercancel'])e.addEventListener(n,()=>{mb&=~b;update();});}
+$('mk').addEventListener('click',()=>{pohybRuka(!pohybLevak);mavani();});
 $('mh').addEventListener('pointerdown',v=>{v.preventDefault();$('mh').classList.add('on');$('mh').setPointerCapture(v.pointerId);screenOn();
   if(pohybJe())pohybStart();else{mb|=16;update();}});
 for(const n of['pointerup','pointercancel'])$('mh').addEventListener(n,()=>{$('mh').classList.remove('on');

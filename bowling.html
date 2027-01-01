@@ -5,7 +5,7 @@
 <title>Bowling</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="lib/dotyk.css?v=9">
+<link rel="stylesheet" href="lib/dotyk.css?v=10">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
@@ -17,12 +17,12 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch" class="dolu"><button id="tl" aria-label="Vlevo">◀</button><button id="td">Místo<br>směr</button><button id="tr" aria-label="Vpravo">▶</button><button id="tm">Menu</button><button id="tf">Hod</button></div>
-<script src="lib/pad.js?v=9"></script>
-<script src="lib/pohyb.js?v=9"></script>
+<script src="lib/pad.js?v=10"></script>
+<script src="lib/pohyb.js?v=10"></script>
 <script>const HRA={soubor:'bowling.html',a:'hod',b:'hod',skok:true,dokola:false,vic:1,pohyb:true};</script>
-<script src="lib/zviratka.js?v=9"></script>
-<script src="lib/hry.js?v=9"></script>
-<script src="lib/jadro.js?v=9"></script>
+<script src="lib/zviratka.js?v=10"></script>
+<script src="lib/hry.js?v=10"></script>
+<script src="lib/jadro.js?v=10"></script>
 <script>
 'use strict';
 // ───────── Dráha (v metrech; kvůli přehlednosti je kratší než skutečná) ─────────
@@ -59,6 +59,7 @@ const PAGES={
     ['Počet kol: '+KOL,()=>{KOL=KOL===10?5:KOL===5?3:10;store.set('bowling.kol',KOL);}],
     ['Mantinely: '+an(mantinel),()=>{mantinel=!mantinel;store.set('bowling.mantinel',mantinel);}],
     ['Hudba: '+an(opt.music),()=>flip('music')],
+    ...(touchOn?[['Hází ruka: '+(pohybLevak?'levá':'pravá'),()=>pohybRuka(!pohybLevak)]]:[]),
     ['Test ovladačů',()=>{state='test';testT=0;}],
     ['Celá obrazovka',full],
     ['Zpět',()=>{goPage('main');sel=3;}]]
@@ -73,7 +74,7 @@ function startGame(m){
 function postavKuzelky(){kz=[];for(let r=0;r<4;r++)for(let i=0;i<=r;i++)kz.push({x:(i-r/2)*.305,y:KY+r*.264,vx:0,vy:0,s:0,a:0,d:0,z:0,vz:0});}
 function novyHod(){sub='mir';t=0;mx=0;ma=0;meni=0;sila=0;K=null;stalo=kz.filter(k=>!k.s).length;if(host)number();}
 function hod(s,f,y){
-  sub='koule';t=0;const v=3.3+s*4,a=ma+y*.022;
+  sub='koule';t=0;const v=3.3+s*4,a=ma+y*.05;
   K={x:mx,y:0,vx:Math.sin(a)*v,vy:Math.cos(a)*v,f,z:0,o:0};pocet=0;sfx.hod();buzz(ridi(),40);
 }
 // zavolá se, když hráč mávne mobilem
