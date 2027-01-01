@@ -29,6 +29,8 @@ main{max-width:1500px;margin:0 auto;padding:28px 20px 40px}
 #qr{width:168px;height:168px;border-radius:12px;background:#fff;image-rendering:pixelated}
 #kdo{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:12px 0 0;padding:0}
 #kdo li{padding:6px 14px;border-radius:99px;background:#173f24;color:#b9d8b5}#kdo li.je{color:#fff;font-weight:700}
+#ja{margin-bottom:26px;padding:18px;border-radius:18px;background:#1f5430}#ja h2{margin:0;font-size:22px}#ja p{margin:8px 0 0;color:#e6f6df}
+#jm{width:12ch;padding:10px 12px;border:3px solid #8fc98a;border-radius:12px;background:#173f24;color:#fff;font:inherit;font-size:20px;font-weight:700}#jmz{color:#ffe08a}
 #pripoj{min-height:48px;padding:0 22px;border:0;border-radius:14px;background:#ffb02e;color:#22070d;font:inherit;font-weight:700}
 @media(max-width:560px){#mob{grid-template-columns:1fr}}
 #sin{margin-top:34px}#sin div{overflow-x:auto;margin-top:10px;border-radius:18px;background:#1f5430}
@@ -49,6 +51,7 @@ main{max-width:1500px;margin:0 auto;padding:28px 20px 40px}
 <main>
 <section id="mob"><canvas id="qr" hidden></canvas><div><h2>Mobily jako ovladače</h2><p id="stav" role="status"></p><button id="pripoj" type="button">Připojit mobily</button><ul id="kdo"></ul></div></section>
 <ul id="hry"></ul>
+<section id="ja" hidden><h2>Tvoje jméno</h2><p>Platí, když hraješ přímo tady i když je mobil ovladač k televizi.</p><p><input id="jm" maxlength="10" autocomplete="off" aria-label="Tvoje jméno" placeholder="Zadej jméno"> <span id="jmz" role="status"></span></p></section>
 <section id="sin" hidden><h2>Síň slávy</h2><div><table id="tab"></table></div></section>
 <section id="jak">
 <h2>Jak se hraje ve více lidech</h2>
@@ -57,10 +60,10 @@ main{max-width:1500px;margin:0 auto;padding:28px 20px 40px}
 <p><b>Zvířátka:</b> před hrou si každý vybere to svoje. Hrát můžou jeden až čtyři hráči.</p>
 </section>
 </main>
-<script src="lib/pad.js?v=16"></script>
-<script src="lib/hry.js?v=16"></script>
-<script src="lib/profil.js?v=16"></script>
-<script src="lib/spojeni.js?v=16"></script>
+<script src="lib/pad.js?v=17"></script>
+<script src="lib/hry.js?v=17"></script>
+<script src="lib/profil.js?v=17"></script>
+<script src="lib/spojeni.js?v=17"></script>
 <script>
 // to, co spojení s mobily čeká od stránky
 const store={get:Profil.cti,set:Profil.pis},sfx={life(){}},HRA={};
@@ -121,8 +124,14 @@ function sin(){
   r(['Hráč','Výhry','Dohráno','Čas',...HRY_SEZNAM.map(h=>h.nazev),''],'th');
   for(const h of l){const b=document.createElement('button');b.type='button';b.textContent='✕';b.setAttribute('aria-label','Odebrat '+h.jm);let jo=0;
     b.addEventListener('click',()=>{if(jo){Hraci.smaz(h.id);sin();}else{jo=1;b.textContent='Odebrat?';setTimeout(()=>{jo=0;b.textContent='✕';},3000);}});
+    if(h.id===Profil.ja())b.hidden=true; // sebe na vlastním mobilu odebrat nejde
     r([h.jm,h.celkem.v,h.celkem.h,Profil.cas(h.celkem.s),...HRY_SEZNAM.map(g=>{const q=h.po[g.soubor.replace('.html','')];return q?q.n?'rekord '+q.n:q.v?q.v+'× výhra':Profil.cas(q.s):'–';}),b],'td');}
 }
+// jméno majitele mobilu, stejné jako na stránce ovladače
+if(touchOn){const e=$('jm');$('ja').hidden=false;$('mob').before($('ja'));e.value=Profil.jmeno(Profil.cti('jmeno',''));
+  e.addEventListener('change',()=>{const v=Profil.jmeno(e.value);if(Hraci.obsazeno(Profil.ja(),v)){$('jmz').textContent='Jméno '+v+' už má jiný hráč.';return;}
+    Profil.pis('jmeno',v);e.value=v;$('jmz').textContent=v?'Uloženo':'';sin();});
+  e.addEventListener('keydown',q=>{q.stopPropagation();if(q.key==='Enter')e.blur();});}
 $('pripoj').addEventListener('click',()=>{openPhones();number();});
 document.addEventListener('focusin',()=>number());
 setInterval(number,1000);

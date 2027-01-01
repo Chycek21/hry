@@ -36,6 +36,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #join #jl{gap:10px}#join #jm,#jm2{width:11ch;font-family:inherit;font-size:20px;font-weight:700;text-align:left}
 #join #stb{min-height:44px;background:none;border:2px solid #8f93bd;color:#fff;font-size:16px}
 #sta{position:fixed;inset:0;z-index:3;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 16px;background:#171a4d;touch-action:pan-y}
+#jn{margin:0;max-width:30ch;text-align:center;color:#ffb3a6;font-size:17px}
 #sta h1{margin:0;font-size:24px;color:#ffe45c}#sta table{border-collapse:collapse;font-size:15px}#sta th{color:#b9c4ff;font-size:13px}#sta th,#sta td{padding:8px 9px;text-align:right;border-bottom:1px solid #3a3a7a;white-space:nowrap}#sta th:first-child,#sta td:first-child{text-align:left;white-space:normal}
 #jm2{padding:10px;border:3px solid #8f93bd;border-radius:12px;background:#0b0d2e;color:#fff;user-select:text;-webkit-user-select:text}
 #sta button{min-height:48px;padding:0 28px;border:0;border-radius:14px;background:#ffb02e;color:#22070d;font:inherit;font-size:18px}
@@ -141,19 +142,19 @@ body.mava:not(.view) #foot{justify-content:flex-end}
 <div id="rak" hidden><button id="rm" type="button">Menu</button><p id="rt"></p><div id="lz" hidden><i></i></div><button id="rz" type="button"></button></div>
 <div id="top" role="status"></div>
 <div id="foot"><div id="list" style="display:contents"></div><button id="tog" type="button"></button><button id="vt" type="button"></button><button id="st" type="button"></button><button id="sts" type="button">Statistiky</button><button id="more" class="v" type="button">Volby</button></div>
-<div id="sta" hidden><h1>Moje statistiky</h1><label>Přezdívka <input id="jm2" maxlength="10" autocomplete="off"></label><div id="stt"></div><button id="stz" type="button">Zavřít</button></div>
+<div id="sta" hidden><h1>Moje statistiky</h1><label>Přezdívka <input id="jm2" maxlength="10" autocomplete="off"></label><p id="jn" role="alert" hidden></p><div id="stt"></div><button id="stz" type="button">Zavřít</button></div>
 <form id="join"><h1>Mobil jako ovladač</h1><p id="msg">Opiš kód, který vidíš ve hře.</p>
 <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Kód ze hry">
 <label id="jl">Přezdívka <input id="jm" maxlength="10" autocomplete="off" placeholder="nemusí být"></label>
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
 <label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button>Připojit</button><button id="stb" type="button">Moje statistiky</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/hry.js?v=16"></script>
-<script src="lib/profil.js?v=16"></script>
-<script src="lib/pad.js?v=16"></script>
-<script src="lib/pohyb.js?v=16"></script>
-<script src="lib/raketa.js?v=16"></script>
-<script src="lib/telo.js?v=16"></script>
+<script src="lib/hry.js?v=17"></script>
+<script src="lib/profil.js?v=17"></script>
+<script src="lib/pad.js?v=17"></script>
+<script src="lib/pohyb.js?v=17"></script>
+<script src="lib/raketa.js?v=17"></script>
+<script src="lib/telo.js?v=17"></script>
 <script>
 {
 'use strict';
@@ -291,9 +292,13 @@ setInterval(mavani,500);
 
 // ── Přezdívka a statistiky (zůstávají uložené v tomhle mobilu) ──
 function posliProfil(){if(conn&&conn.open)try{conn.send({pr:{jm:Profil.jmeno(Profil.cti('jmeno','')),zv:Profil.cti('zvire',-1),st:Profil.cti('stat',{})}});}catch(e){}}
-function prezdivka(v){v=Profil.jmeno(v);Profil.pis('jmeno',v);$('jm').value=$('jm2').value=v;posliProfil();}
+function prezdivka(v){v=Profil.jmeno(v);if(v===Profil.cti('jmeno','')&&v===jnByl)return;Profil.pis('jmeno',v);$('jm').value=$('jm2').value=v;posliProfil();}
 $('jm').value=$('jm2').value=Profil.jmeno(Profil.cti('jmeno',''));
 for(const i of['jm','jm2'])$(i).addEventListener('change',()=>prezdivka($(i).value));
+// jméno už tam má jiný hráč: nabídne změnu, u stejného jména jen jednou
+let jnByl='';
+function obsazene(j){$('jn').hidden=!j;if(!j){jnByl='';return;}$('jn').textContent='Jméno '+j+' už má jiný hráč. Zvol si jiné, do té doby hraješ bez jména.';
+  if(j!==jnByl){jnByl=j;statistiky();$('sta').hidden=false;}}
 function statistiky(){
   const po=Profil.secti(...Object.values(Profil.cti('stat',{}))),t=document.createElement('table'),b=$('stt');b.textContent='';
   const r=(l,k)=>{const e=document.createElement('tr');for(const x of l){const d=document.createElement(k);d.textContent=x;e.append(d);}t.append(e);};
@@ -323,6 +328,7 @@ function connect(){
       if(d.s)return game(g=>g.show(d.s,Object.values(num).map(n=>n-1),loud));
       if(d.vj!==undefined){vejce=Array.isArray(d.vj)?d.vj:0;teloPrah=1.7;raketa();return;}
       if(d.sv!==undefined){svetlo=d.sv;teloPrah=3.4;raketa();return;}
+      if(d.jn!==undefined){obsazene(typeof d.jn==='string'?d.jn.slice(0,10):'');return;}
       if(Number.isInteger(d.zv)){Profil.pis('zvire',d.zv);return;} // zvířátko, které si hráč naposledy vybral
       if(d.st){if(Profil.idOk(d.z)){const s=Profil.cti('stat',{});s[d.z]=Profil.cast(d.st);Profil.pis('stat',s);if(!$('sta').hidden)statistiky();}return;}
       if(d.n){doma=typeof d.u==='string'?d.u.slice(0,40):'';if(/^[a-z]+\.html$/.test(d.g||''))soubor=d.g;document.body.classList.toggle('kriz',!!d.kr);const bylo=mv;mv=d.mv|0;na=d.na===undefined?-1:d.na;if(!Array.isArray(na)){vejce=null;svetlo=-1;}if(tren&&!d.tr)pohybKalibruj(false);tren=!!d.tr;
