@@ -1,15 +1,15 @@
 # Hry se zvířátky
 
-- **Úvodní stránka:** https://chycek21.github.io/rvacka/
-- **Balónková rvačka:** https://chycek21.github.io/rvacka/balonky.html
-- **Lesní výprava** (skákačka pro 1–4 hráče, kameru vede hráč 1): https://chycek21.github.io/rvacka/vyprava.html
-- **Tanková bitva** (obrana základny, 1 proti 1, 2 proti 2, všichni proti všem): https://chycek21.github.io/rvacka/tanky.html
+- **Úvodní stránka:** https://chycek21.github.io/hry/
+- **Balónková rvačka:** https://chycek21.github.io/hry/balonky.html
+- **Lesní výprava** (skákačka pro 1–4 hráče, kameru vede hráč 1): https://chycek21.github.io/hry/vyprava.html
+- **Tanková bitva** (obrana základny, 1 proti 1, 2 proti 2, všichni proti všem): https://chycek21.github.io/hry/tanky.html
 
 Společný základ her je v `lib/jadro.js`, zvířátka v `lib/zviratka.js`.
 
 ## Balónková rvačka
 
-Retro hra do prohlížeče pro 1–4 hráče: https://chycek21.github.io/rvacka/
+Retro hra do prohlížeče pro 1–4 hráče: https://chycek21.github.io/hry/
 
 - **Režimy:** 1 hráč, společně, všichni proti všem, týmy 2 proti 2
 - **Ovladač:** páčka/křížek do stran, ✕ mávnutí, □ automatické mávání, Options pauza
