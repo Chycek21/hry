@@ -20,3 +20,7 @@ Retro hra do prohlížeče pro 1–4 hráče: https://chycek21.github.io/hry/
 - **Klávesnice:** hráč 1 šipky + mezerník, hráč 2 A/D + W (Q automaticky), P pauza, F celá obrazovka
 
 Balónková rvačka je v `balonky.html`, úvodní stránka v `index.html` (seznam her v `lib/hry.js`), ovladač pro mobil v `ovladac.html`. Knihovny v `lib/`: PeerJS a qrcode-generator (MIT). Úvodní spojení mobilu se hrou zprostředkuje veřejný server PeerJS.
+
+## Mobily a statistiky
+
+Mobily se připojí na úvodní stránce (QR kód) a přecházejí samy do každé hry. Každý mobil má stálé id, přezdívku a naposledy zvolené zvířátko. Čas, dohrané hry, výhry a rekordy se ukládají v mobilu a na zařízení, kde hra běží; nikam jinam se neposílají. Kód je v `lib/profil.js` a `lib/spojeni.js`; nová hra dodá jen funkci `vysledek()`.

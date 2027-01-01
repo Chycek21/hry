@@ -5,7 +5,7 @@
 <title>Bowling</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="lib/dotyk.css?v=11">
+<link rel="stylesheet" href="lib/dotyk.css?v=12">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
@@ -17,12 +17,14 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch" class="dolu"><button id="tl" aria-label="Vlevo">◀</button><button id="td">Místo<br>směr</button><button id="tr" aria-label="Vpravo">▶</button><button id="tm">Menu</button><button id="tf">Hod</button></div>
-<script src="lib/pad.js?v=11"></script>
-<script src="lib/pohyb.js?v=11"></script>
+<script src="lib/pad.js?v=12"></script>
+<script src="lib/pohyb.js?v=12"></script>
 <script>const HRA={soubor:'bowling.html',a:'hod',b:'hod',skok:true,dokola:false,vic:1,pohyb:true};</script>
-<script src="lib/zviratka.js?v=11"></script>
-<script src="lib/hry.js?v=11"></script>
-<script src="lib/jadro.js?v=11"></script>
+<script src="lib/zviratka.js?v=12"></script>
+<script src="lib/hry.js?v=12"></script>
+<script src="lib/profil.js?v=12"></script>
+<script src="lib/spojeni.js?v=12"></script>
+<script src="lib/jadro.js?v=12"></script>
 <script>
 'use strict';
 // ───────── Dráha (v metrech; kvůli přehlednosti je kratší než skutečná) ─────────
@@ -205,6 +207,8 @@ function krok(){
     if((K.y>KY+1.6&&(klid&&t>60||t>420))||t>600)vyhodnot();
   }else if(sub==='klid'&&t>115)dal();
 }
+// výsledek pro statistiky: n skóre, v výhra (remíza se nepočítá)
+const vysledek=()=>{const s=players.map(soucet),m=Math.max(...s);return players.map((p,i)=>({n:s[i],v:players.length>1&&(mode===2?vitez===i%2:s[i]===m&&s.filter(x=>x===m).length===1)}));};
 function toTitle(){kdo=dr=0;drahy=[];CX=W/2;K=null;sub='konec';postavKuzelky();parts=[];kam=pkam=2.2;drawBg();play('title');}
 
 // ───────── Kreslení ve 3D perspektivě ─────────

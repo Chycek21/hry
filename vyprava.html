@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="lib/dotyk.css?v=11">
+<link rel="stylesheet" href="lib/dotyk.css?v=12">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
@@ -19,11 +19,13 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch" class="dolu"><div><button id="tl" aria-label="Vlevo">◀</button><button id="td" aria-label="Dolů, vlézt do nory">▼</button><button id="tr" aria-label="Vpravo">▶</button></div><button id="tm">Menu</button><div><button id="tb">Běh<br>hod</button><button id="tf">Skok</button></div></div>
-<script src="lib/pad.js?v=11"></script>
+<script src="lib/pad.js?v=12"></script>
 <script>const HRA={soubor:'vyprava.html',a:'skok',b:'běh a hod',skok:true,dokola:false,vic:0};</script>
-<script src="lib/zviratka.js?v=11"></script>
-<script src="lib/hry.js?v=11"></script>
-<script src="lib/jadro.js?v=11"></script>
+<script src="lib/zviratka.js?v=12"></script>
+<script src="lib/hry.js?v=12"></script>
+<script src="lib/profil.js?v=12"></script>
+<script src="lib/spojeni.js?v=12"></script>
+<script src="lib/jadro.js?v=12"></script>
 <script>
 'use strict';
 // ───────── Konstanty ─────────
@@ -576,6 +578,7 @@ function step(){
   if(phase==='clear'&&--pt<=0){if(kolo<KOLA.length-1){kolo++;enterKolo(true);}else toMenu();}
   if(phase==='end'&&(--pt<=0||(pt<170&&nav.go)))toMenu();
 }
+const vysledek=()=>players.map(p=>({n:p.z})); // pro statistiky
 function toTitle(){areas=loadKolo(kolo);ai=0;A=areas[0];foes=[];items=[];shots=[];parts=[];pops=[];cam=pcam=0;drawBg();play('title');}
 
 // ───────── Kreslení ─────────

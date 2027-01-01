@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="lib/dotyk.css?v=11">
+<link rel="stylesheet" href="lib/dotyk.css?v=12">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
@@ -20,11 +20,13 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch"><div><button id="tl" aria-label="Vlevo">◀</button><button id="tr" aria-label="Vpravo">▶</button></div><button id="tm">Menu</button><button id="tf">Mávat</button></div>
-<script src="lib/pad.js?v=11"></script>
+<script src="lib/pad.js?v=12"></script>
 <script>const HRA={soubor:'balonky.html',a:'mávat',b:'držet',skok:false,dokola:true,vic:1};</script>
-<script src="lib/zviratka.js?v=11"></script>
-<script src="lib/hry.js?v=11"></script>
-<script src="lib/jadro.js?v=11"></script>
+<script src="lib/zviratka.js?v=12"></script>
+<script src="lib/hry.js?v=12"></script>
+<script src="lib/profil.js?v=12"></script>
+<script src="lib/spojeni.js?v=12"></script>
+<script src="lib/jadro.js?v=12"></script>
 <script>
 'use strict';
 const WATER=252,G=.05,FLAP=.92,MAXX=1.75,UP=-1.75,DOWN=1.9;
@@ -185,7 +187,7 @@ const PAGES={
 };
 let team=[0,0];const TNAME=['Rudý tým','Modrý tým'];
 const bal=i=>mode===3?i%2:PB[i]; // v týmech mají spoluhráči stejné balónky
-const PNAME=i=>'Hráč '+(i+1)+' - '+zname(i);
+const PNAME=i=>jmena[i]||'Hráč '+(i+1)+' - '+zname(i);
 
 const newPlayer=i=>({kind:'p',i,sx:[44,436,82,398][i],score:0,lives:3,wins:0,nextLife:20000});
 function spawn(p){Object.assign(p,{x:p.sx,y:244,px:p.sx,py:244,vx:0,vy:0,bal:2,refill:0,face:p.i%2?0:1,ground:true,mode:'live',inv:150,cd:0,wing:0,t:0});}
@@ -511,6 +513,8 @@ function showGame(s,glide){
   parts=s.T.map(a=>({x:a[0],y:a[1],s:a[2],col:a[3]}));pops=s.O.map(a=>({x:a[0],y:a[1],s:a[2]}));
   vod=s.V?{x:s.V[0],up:s.V[1]}:null;clouds=st.cl.map((a,i)=>({x:a[0],y:a[1],ch:s.C[i]||0}));
 }
+// výsledek pro statistiky: n skóre, v výhra
+const vysledek=()=>players.map(p=>mode<2?{n:p.score}:{v:mode===3?p.i%2===winner:p.i===winner});
 function toTitle(){st=STAGES[0];st.bonus=false;foes=[];drawBg();play('title');}
 startHra();
 window.rvacka={show,wake,snapshot,get s(){return{mine,team,code,phoneMsg,pads,link:LINK+'ovladac.html#'+code,state,phase,stageNo,S,mode,tick,players,foes,bolts,bubbles,vod,hi,bonusGot}},go(n){stageNo=n;loadStage();},step,get foesRef(){return foes}};

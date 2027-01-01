@@ -5,7 +5,7 @@
 <title>Tanková bitva</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="lib/dotyk.css?v=11">
+<link rel="stylesheet" href="lib/dotyk.css?v=12">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
@@ -16,11 +16,13 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch" class="kriz"><button id="tl" aria-label="Vlevo">◀</button><button id="tu" aria-label="Nahoru">▲</button><button id="td" aria-label="Dolů">▼</button><button id="tr" aria-label="Vpravo">▶</button><button id="tm">Menu</button><button id="tf">Pal</button></div>
-<script src="lib/pad.js?v=11"></script>
+<script src="lib/pad.js?v=12"></script>
 <script>const HRA={soubor:'tanky.html',a:'střela',b:'držet',skok:false,kriz:true,dokola:false,vic:1};</script>
-<script src="lib/zviratka.js?v=11"></script>
-<script src="lib/hry.js?v=11"></script>
-<script src="lib/jadro.js?v=11"></script>
+<script src="lib/zviratka.js?v=12"></script>
+<script src="lib/hry.js?v=12"></script>
+<script src="lib/profil.js?v=12"></script>
+<script src="lib/spojeni.js?v=12"></script>
+<script src="lib/jadro.js?v=12"></script>
 <script>
 'use strict';
 // ───────── Konstanty ─────────
@@ -323,7 +325,7 @@ function pal(t){
 }
 function ohen(x,y,n,sp){for(let i=0;i<n;i++){const a=i/n*6.283+Math.random();parts.push({x,y,vx:Math.cos(a)*sp*rnd(.5,1),vy:Math.sin(a)*sp*rnd(.5,1),t:rnd(14,28)|0,col:['#ffe45c','#ff9a3c','#ff5a3c','#8a8494'][i%4],s:rnd(2,4)});}}
 function bod(s,n){if(s==='p'||s==='e'||phase==='end')return;sk[s]+=n;sfx.bod();
-  if(sk[s]>=CIL){phase='end';pt=270;play(null);sfx.clear();banner=mode===3?TNAME[s]+' vítězí!':'Hráč '+(s+1)+' - '+zname(s)+' vítězí!';}}
+  if(sk[s]>=CIL){phase='end';pt=270;play(null);sfx.clear();banner=mode===3?TNAME[s]+' vítězí!':(jmena[s]||'Hráč '+(s+1)+' - '+zname(s))+' vítězí!';}}
 function znic(t,b){
   ohen(t.x,t.y,16,1.9);sfx.bum();
   if(t.e){t.dead=1;const p=b&&!b.o.e?b.o:null;if(p){p.z+=(t.k+1)*100;pops.push({x:t.x,y:t.y-8,s:(t.k+1)*100,t:45});}
@@ -447,6 +449,7 @@ function step(){
   if(phase==='clear'&&--pt<=0){if(versus())poradi++;else{kolo++;if(kolo>rekord){rekord=kolo;store.set('tanky.kolo',rekord);}}noveKolo();}
   if(phase==='end'&&(--pt<=0||(pt<170&&nav.go)))toMenu();
 }
+const vysledek=()=>players.map(p=>versus()?{v:sk[side(p)]>=CIL}:{n:p.z}); // pro statistiky: n skóre, v výhra
 function toTitle(){if(kolo>rekord)kolo=rekord;foes=[];shots=[];veci=[];parts=[];pops=[];base=[];mode=0;loadMap(0);base=[];for(let i=0;i<g.length;i++)if(g[i]==='Z')g[i]=' ';drawBg();play('title');}
 
 // ───────── Kreslení ─────────
