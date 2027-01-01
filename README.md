@@ -1,6 +1,7 @@
 # Hry se zvířátky
 
-- **Balónková rvačka:** https://chycek21.github.io/rvacka/
+- **Úvodní stránka:** https://chycek21.github.io/rvacka/
+- **Balónková rvačka:** https://chycek21.github.io/rvacka/balonky.html
 - **Lesní výprava** (skákačka pro 1–4 hráče, kameru vede hráč 1): https://chycek21.github.io/rvacka/vyprava.html
 - **Tanková bitva** (obrana základny, 1 proti 1, 2 proti 2, všichni proti všem): https://chycek21.github.io/rvacka/tanky.html
 
@@ -17,4 +18,4 @@ Retro hra do prohlížeče pro 1–4 hráče: https://chycek21.github.io/rvacka/
 - **Jen na mobilech:** jeden mobil hru spustí a zvolí „Připojit mobily“, ostatní naskenují kód; každý vidí celou hru u sebe
 - **Klávesnice:** hráč 1 šipky + mezerník, hráč 2 A/D + W (Q automaticky), P pauza, F celá obrazovka
 
-Hra je v `index.html`, ovladač pro mobil v `ovladac.html`. Knihovny v `lib/`: PeerJS a qrcode-generator (MIT). Úvodní spojení mobilu se hrou zprostředkuje veřejný server PeerJS.
+Balónková rvačka je v `balonky.html`, úvodní stránka v `index.html` (seznam her v `lib/hry.js`), ovladač pro mobil v `ovladac.html`. Knihovny v `lib/`: PeerJS a qrcode-generator (MIT). Úvodní spojení mobilu se hrou zprostředkuje veřejný server PeerJS.

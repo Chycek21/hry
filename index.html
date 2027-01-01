@@ -2,517 +2,76 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<title>Balónková rvačka</title>
-<meta name="claude:search" content="Retro arkádová hra pro jednoho až čtyři hráče na televizi. Lišáci létají na balóncích nad vodou, praskají balónky čertíkům a uhýbají bleskům a vodníkovi. Pixelová grafika v rozlišení až 4K, vlastní osmibitové zvuky, ovládání herními ovladači, mobilem jako ovladačem, klávesnicí i dotykem. Balloon arcade game, chiptune, couch co-op.">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="lib/dotyk.css?v=7">
+<title>Hry se zvířátky</title>
+<meta name="description" content="Retro hry do prohlížeče pro 1 až 4 hráče na televizi, notebooku i mobilech.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5fb4f0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="img/ikona-192.png">
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
-#box{position:absolute;overflow:hidden}
-#box canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#2b6e3f;color:#fff;color-scheme:dark;font:17px/1.5 "Trebuchet MS",system-ui,sans-serif}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+header{background:#5fb4f0}
+header img{display:block;width:100%;height:auto}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 40px}
+#hry{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;list-style:none;margin:0;padding:0}
+#hry a{display:flex;flex-direction:column;height:100%;background:#fff6e0;color:#2a1c16;text-decoration:none;border-radius:18px;overflow:hidden;border:5px solid #fff6e0;transition:transform .12s}
+#hry a:hover{transform:translateY(-3px)}
+#hry a:focus{outline:6px solid #ffcf3a;outline-offset:2px;transform:translateY(-3px)}
+#hry img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#171a4d}
+#hry div{padding:14px 12px 10px;display:flex;flex-direction:column;flex:1;gap:6px}
+#hry h2{margin:0;font-size:25px;line-height:1.1}
+#hry p{margin:0}
+#hry .r{margin-top:auto;padding-top:6px;font-size:15px;color:#6b4a36}
+#jak{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 34px}
+#jak h2{grid-column:1/-1;margin:0;font-size:22px}
+#jak p{margin:0;color:#e6f6df}#jak b{color:#ffe08a}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
-<div id="touch"><div><button id="tl" aria-label="Vlevo">◀</button><button id="tr" aria-label="Vpravo">▶</button></div><button id="tm">Menu</button><button id="tf">Mávat</button></div>
-<script src="lib/pad.js?v=7"></script>
-<script>const HRA={soubor:'index.html',a:'mávat',b:'držet',skok:false,dokola:true,vic:1};</script>
-<script src="lib/zviratka.js?v=7"></script>
-<script src="lib/jadro.js?v=7"></script>
+<header><h1 class="sr">Hry se zvířátky</h1><picture><source media="(max-width:700px)" srcset="img/uvod-mobil.png" width="1040" height="600"><img src="img/uvod.png" alt="" width="1920" height="508"></picture></header>
+<main>
+<ul id="hry"></ul>
+<section id="jak">
+<h2>Jak se hraje ve více lidech</h2>
+<p><b>Mobily:</b> v menu hry zvol Připojit mobily a naskenujte kód. Každý pak má ovladač v ruce, a když chce, i obraz.</p>
+<p><b>Ovladače:</b> připoj je kabelem nebo přes Bluetooth k zařízení, kde hra běží. Nebo je spáruj s mobilem, ten je do hry přepošle.</p>
+<p><b>Zvířátka:</b> před hrou si každý vybere to svoje. Hrát můžou jeden až čtyři hráči.</p>
+</section>
+</main>
+<script src="lib/pad.js?v=8"></script>
+<script src="lib/hry.js?v=8"></script>
 <script>
-'use strict';
-const WATER=252,G=.05,FLAP=.92,MAXX=1.75,UP=-1.75,DOWN=1.9;
-let hi=store.get('hi',0),foeId=0;
-// ───────── Sprity (vlastní kresba) ─────────
-const DEV=`
-..H........H....
-..HH......HH....
-...DDDDDDDD.....
-..DDDDDDDDDD....
-..DDFFDDFFDD....
-..DFKFFFFKFD....
-..DFFFFFFFFD....
-..DFFRRRRFFD....`;
-const DEV_A=`
-.D.DFFRRFFD.D...
-.DD.CCCCCC.DD...
-..DCCCCCCCCD....
-....CCCCCC......
-....CCCCCC......
-DD..DDDDDD......
-.DDDDD..DD......
-....KKK.KKK.....`;
-const DEV_B=`
-...DFFRRFFD.....
-....CCCCCC......
-..DCCCCCCCCD....
-.DD.CCCCCC.DD...
-.D..CCCCCC..D...
-DD..DDDDDD......
-.DDDDD..DD......
-....KKK.KKK.....`;
-const VOD=`
-......RRRRRRRR......
-.....RRRRRRRRRR.....
-.....YYYYYYYYYY.....
-...RRRRRRRRRRRRRR...
-....GGGGGGGGGGGG....
-...hGGWWGGGGWWGGh...
-..hhGGWKGGGGWKGGhh..
-..h.GGGGGggGGGGG.h..
-....GGGGGggGGGGG....
-....GKKKKKKKKKKG....
-....GGKWKKKKWKGG....
-.....GGGGGGGGGG.....
-GG..CCCCCCCCCCCC..GG
-GGG.CCCCCCCCCCCC.GGG
-.GGCCCCYCCCCYCCCCGG.
-..CCCCCCCCCCCCCCCC..
-..CCCCCCYCCYCCCCCC..
-..CCCCCCCCCCCCCCCC..`;
-const BAL=`
-..RRRRR..
-.RRRRRRR.
-RRWWRRRRR
-RRWRRRRRR
-RRRRRRRRR
-RRRRRRRRr
-RRRRRRRrr
-.RRRRRrr.
-..RRRrr..
-...Rrr...
-....r....`;
-const CHUTE=`
-.......RRRR.......
-....RRRWWWWRRR....
-..RRRRWWWWWWRRRR..
-.RRRRRWWWWWWRRRRR.
-RRRRRWWWWWWWWRRRRR
-RRRRRWWWWWWWWRRRRR
-R..RR..WWWW..RR..R
-.t...t......t...t.
-..t...t....t...t..
-...t...t..t...t...
-....tt.t..t.tt....`;
-const BOLT=`
-...YY...
-.Y.YY.Y.
-..YWWY..
-YYWWWWYY
-YYWWWWYY
-..YWWY..
-.Y.YY.Y.
-...YY...`;
-const DP=[{D:'#6b4a8f',F:'#c79ad8',H:'#f4e6b0',K:'#170d1f',R:'#e8413c',C:'#3f8f5a'},{D:'#2f7d5b',F:'#9fe0a8',H:'#f4e6b0',K:'#0c1a14',R:'#e8413c',C:'#c9632b'},{D:'#9c2436',F:'#ff9f7a',H:'#fff0b8',K:'#22070d',R:'#ffe45c',C:'#30304e'}];
-const BP=[{R:'#ef4a4a',r:'#a82440',W:'#fff'},{R:'#4a8cf0',r:'#2748a8',W:'#fff'},{R:'#d06af0',r:'#7a2fa8',W:'#fff'},{R:'#5fd46a',r:'#24864a',W:'#fff'},{R:'#ffb02e',r:'#c2601c',W:'#fff'},{R:'#f2f5ff',r:'#9aa3cc',W:'#7fd8ff'},{R:'#ff9cc8',r:'#c4487f',W:'#fff'}];
-// balónky hráčů (2–4 patří čertíkům)
-const PB=[0,1,5,6];
-const VP={R:'#a8323a',Y:'#f2c93c',G:'#5fbf6a',g:'#378a4a',h:'#2f6e3c',W:'#fff',K:'#10241a',C:'#2f8f86'};
-
-function buildSprites(){
-  SPR={};
-  DP.forEach((p,i)=>{for(const f of[0,1]){SPR['e'+i+'a'+f]=make(DEV+DEV_A,p,f);SPR['e'+i+'b'+f]=make(DEV+DEV_B,p,f);}});
-  BP.forEach((p,i)=>SPR['b'+i]=make(BAL,p));
-  DP.forEach((p,i)=>SPR['c'+i]=make(CHUTE,{R:BP[2+i].R,W:'#fff3dc',t:'#d8d4e8'}));
-  SPR.vod=make(VOD,VP);
-  SPR.bolt0=make(BOLT,{Y:'#ffe45c',W:'#fff'});SPR.bolt1=make(BOLT,{Y:'#7fd8ff',W:'#fff'});
+{
+const ul=document.getElementById('hry');
+for(const h of HRY_SEZNAM){
+  const li=document.createElement('li'),a=document.createElement('a'),i=document.createElement('img'),d=document.createElement('div');
+  a.href=h.soubor;i.src=h.obr;i.alt='';i.width=960;i.height=540;
+  for(const[t,x,k]of[['h2',h.nazev],['p',h.popis],['p','1–4 hráči · '+h.rezimy,'r']]){const e=document.createElement(t);e.textContent=x;if(k)e.className=k;d.append(e);}
+  a.append(i,d);li.append(a);ul.append(li);
 }
-const sfx={
-  flap(p){tone(p?210:170,p?380:310,.055,.16);},
-  bump(){tone(150,95,.07,.2,'triangle');},
-  pop(){noise(.09,.5,1.6);tone(880,140,.16,.25);},
-  hit(){tone(520,1040,.08,.25);tone(1040,1560,.09,.22,'square',.08);},
-  splash(){noise(.4,.45,.45);tone(300,60,.35,.2,'triangle');},
-  zap(){for(let i=0;i<6;i++)tone(i%2?1400:240,i%2?500:900,.05,.22,'sawtooth',i*.05);},
-  bolt(){tone(1800,200,.25,.2,'sawtooth');noise(.25,.25,2.4);},
-  chomp(){tone(110,55,.3,.35,'sawtooth');noise(.12,.3,.6);},
-  die(){seq([622,554,494,440,392,330,262,196],.075,.24);},
-  bonus(){seq([784,988,1319],.06,.22);},
-  life(){seq([523,659,784,1047,784,1047],.08,.24);},
-  start(){seq([392,0,392,523,0,659,784,0,659,1047],.085,.24);},
-  clear(){seq([659,784,988,784,988,1319,1175,1568],.09,.24);},
-  over(){seq([392,370,349,330,0,262,0,196],.17,.26);},
-  move(){tone(440,440,.04,.18);},
-  ok(){tone(660,990,.09,.22);},
-  warn(){tone(220,233,.12,.12);}
-};
-const TUNES={
-  title:{sp:8,a:[67,0,71,74,0,72,71,0,69,0,72,76,0,74,72,0,71,0,74,79,0,78,76,74,72,71,69,0,66,0,67,0],b:[43,0,55,0,43,0,55,0,45,0,57,0,45,0,57,0,40,0,52,0,40,0,52,0,50,0,50,0,38,0,43,0]},
-  bonus:{sp:6,a:[79,0,76,79,84,0,79,0,77,0,74,77,81,0,77,0,76,79,84,88,86,0,83,0,84,0,79,0,72,0,0,0],b:[48,0,55,0,52,0,55,0,50,0,57,0,53,0,57,0,48,0,55,0,55,0,47,0,48,0,43,0,48,0,0,0]},
-  game:{sp:11,a:[],b:[36,0,0,43,0,0,41,0,36,0,0,43,0,46,45,0,34,0,0,41,0,0,39,0,41,0,0,43,0,31,34,0]}
-};
-// ───────── Úrovně ─────────
-const GL={x:-20,y:244,w:124,h:40},GR={x:376,y:244,w:124,h:40};
-const L=(...p)=>[GL,GR,...p.map(a=>({x:a[0],y:a[1],w:a[2],h:a[3]||10}))];
-const STAGES=[
-  {p:L([170,178,140],[60,112,90],[330,112,90]),cl:[[240,58]],n:3},
-  {p:L([190,196,100],[36,164,84],[360,164,84],[190,100,100]),cl:[[110,62],[370,62]],n:4},
-  {p:L([130,190,70],[280,190,70],[205,136,70],[40,96,80],[360,96,80]),cl:[[240,50]],n:5},
-  {p:L([100,170,16,34],[364,170,16,34],[180,150,120],[30,84,70],[380,84,70]),cl:[[150,50],[330,50]],n:5},
-  {p:L([60,190,60],[210,200,60],[360,190,60],[130,130,60],[290,130,60],[205,78,70]),cl:[[90,56],[390,56]],n:6},
-  {p:L([150,186,30],[225,166,30],[300,186,30],[60,130,60],[360,130,60],[180,96,120]),cl:[[60,60],[420,60]],n:6}
-];
-const BONUS={p:[{x:-20,y:244,w:520,h:40}],cl:[],n:0};
-const PIPES=[70,180,300,410];
-
-// ───────── Stav hry ─────────
-let stageNo=1,st=STAGES[0],foes=[],bolts=[],bubbles=[],floaters=[],parts=[],pops=[],vod=null,clouds=[];
-let stormT=0,bonusLeft=0,bonusGot=0,winner=0;
-// položka: [popisek, akce]
-const PAGES={
-  main:()=>[
-    ['1 hráč',()=>startPick(0,()=>startGame(0))],
-    ['Společně: '+np+' hráči',()=>startPick(1,()=>startGame(1))],
-    [np>2?'Všichni proti všem':'Souboj: 2 hráči',()=>startPick(2,()=>startGame(2))],
-    ['Týmy: 2 proti '+(np===3?1:2),()=>{if(np<3)np=4;startPick(3,()=>startGame(3));}],
-    ['Připojit mobily',()=>{state='phone';openPhones();}],
-    ['Nastavení',()=>goPage('set')],
-    ['Jiná hra',()=>goPage('hry')]],
-  set:()=>[
-    ['Počet hráčů: '+np,()=>{np=np>3?2:np+1;}],
-    ['Praskat kamarády: '+an(opt.ff),()=>flip('ff')],
-    ['Grafika: '+(opt.smooth?'hladká':'pixely'),()=>{flip('smooth');resize(true);}],
-    ['Hudba: '+an(opt.music),()=>flip('music')],
-    ['Test ovladačů',()=>{state='test';testT=0;}],
-    ['Celá obrazovka',full],
-    ['Zpět',()=>{goPage('main');sel=5;}]]
-};
-let team=[0,0];const TNAME=['Rudý tým','Modrý tým'];
-const bal=i=>mode===3?i%2:PB[i]; // v týmech mají spoluhráči stejné balónky
-const PNAME=i=>'Hráč '+(i+1)+' - '+zname(i);
-
-const newPlayer=i=>({kind:'p',i,sx:[44,436,82,398][i],score:0,lives:3,wins:0,nextLife:20000});
-function spawn(p){Object.assign(p,{x:p.sx,y:244,px:p.sx,py:244,vx:0,vy:0,bal:2,refill:0,face:p.i%2?0:1,ground:true,mode:'live',inv:150,cd:0,wing:0,t:0});}
-function startGame(m){
-  mode=m;team=[0,0];players=[];for(let i=0;i<(m?np:1);i++)players.push(newPlayer(i));
-  stageNo=1;sfx.start();loadStage();
+// výběr šipkami (dálkový ovladač, klávesnice) a herním ovladačem
+const karty=[...ul.querySelectorAll('a')];
+function posun(dx,dy){
+  const n=karty.indexOf(document.activeElement);if(n<0){karty[0].focus();return;}
+  const radku=karty.filter(k=>k.offsetTop===karty[0].offsetTop).length;
+  const c=n+dx+dy*radku;if(karty[c]){karty[c].focus();karty[c].scrollIntoView({block:'nearest'});}
 }
-function loadStage(){
-  const bonus=mode<2&&stageNo%4===0,i=(stageNo-1-Math.floor(stageNo/4))%STAGES.length;
-  st=bonus?BONUS:STAGES[mode>1?(stageNo-1)%STAGES.length:i];st.bonus=bonus;
-  foes=[];bolts=[];bubbles=[];floaters=[];parts=[];pops=[];vod=null;
-  clouds=st.cl.map(a=>({x:a[0],y:a[1],ch:0}));stormT=mode>1?700:Math.max(600,1300-stageNo*40);
-  for(const p of players)if(p.lives>0)spawn(p);else p.mode='out';
-  if(!bonus&&mode<2){
-    const n=Math.min(7+players.length,st.n+(stageNo/6|0)+players.length-1),pl=st.p.slice(2);
-    for(let k=0;k<n;k++){const q=pl[k%pl.length],m=pl.length,cnt=Math.ceil((n-k%m)/m),j=(k/m|0);
-      const x=q.x+q.w*(j+1)/(cnt+1),tier=Math.random()<(stageNo-1)*.09?(Math.random()<(stageNo-4)*.08?2:1):0;
-      foes.push({kind:'e',id:++foeId,x,y:q.y,px:x,py:q.y,vx:0,vy:0,tier,mode:'pump',t:110+k*22,t0:110+k*22,ground:true,face:x<W/2?1:0,wing:0,cd:0,think:0,dir:0,seed:Math.random()*9});}
-  }
-  bonusLeft=bonus?20:0;bonusGot=0;
-  phase='ready';pt=110;banner=mode===3?'První tým na 8 bodů':mode===2?'První na 5 bodů':bonus?'Bonus! Praskej balónky':'Kolo '+stageNo;
-  state='play';play(bonus?'bonus':'game');drawBg();
+const SM={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+addEventListener('keydown',e=>{const s=SM[e.key];if(s){e.preventDefault();posun(...s);}});
+let drive={};
+(function cti(){
+  requestAnimationFrame(cti);let l=[];try{l=navigator.getGamepads?navigator.getGamepads():[];}catch(e){}
+  const t={};for(const g of l)if(g&&g.connected){const s=padState(g);for(const k of['l','r','u','d','f','start'])t[k]=t[k]||s[k];}
+  const n=k=>t[k]&&!drive[k];
+  if(n('l'))posun(-1,0);if(n('r'))posun(1,0);if(n('u'))posun(0,-1);if(n('d'))posun(0,1);
+  if(n('f')||n('start')){if(karty.includes(document.activeElement))document.activeElement.click();else karty[0].focus();}
+  drive=t;
+})();
+karty[0].focus({preventScroll:true});
 }
-function addScore(p,n,x,y){
-  if(!p||mode>1)return;p.score+=n;pops.push({x,y,s:n,t:55});
-  if(p.score>=p.nextLife){p.nextLife+=20000;p.lives++;sfx.life();pops.push({x:p.x,y:p.y-34,s:'+1 život',t:80});}
-  if(p.score>hi){hi=p.score;store.set('hi',hi);}
-}
-function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=i/n*6.283;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:22,col,g:.02,s:2});}}
-function splash(x){sfx.splash();for(let i=0;i<14;i++)parts.push({x:x+rnd(-7,7),y:WATER,vx:rnd(-.9,.9),vy:rnd(-2.6,-1),t:45,col:i%3?'#7fd8ff':'#fff',g:.09,s:2});}
-
-// ───────── Fyzika ─────────
-const hits=(e,p,h)=>{for(const o of[0,W,-W])if(e.x+o+6>p.x&&e.x+o-6<p.x+p.w&&e.y>p.y&&e.y-h<p.y+p.h)return true;return false;};
-function move(e,h,bounce){
-  e.bumped=false;
-  if(e.ground){let on=false;for(const p of st.p)if(Math.abs(e.y-p.y)<.6&&hits({x:e.x,y:p.y+1},p,2)){on=true;e.y=p.y;}if(!on)e.ground=false;else e.vy=Math.min(0,e.vy);}
-  if(e.vy<0)e.ground=false;
-  const ox=e.x;e.x+=e.vx;
-  for(const p of st.p)if(hits(e,p,h)){e.x=ox;e.vx*=-bounce;e.bumped=true;break;}
-  if(!e.ground){const oy=e.y;e.y+=e.vy;
-    for(const p of st.p)if(hits(e,p,h)){
-      if(e.vy>=0&&oy<=p.y+.01){e.y=p.y;e.vy=0;e.ground=true;e.landed=true;}
-      else{e.y=oy;e.vy=Math.abs(e.vy)*.6+.1;e.bumped=true;}
-      break;}
-    if(e.y-h<2&&e.vy<0){e.vy=Math.abs(e.vy)*.6;e.bumped=true;}
-  }
-  if(e.x<0){e.x+=W;e.px+=W;}else if(e.x>=W){e.x-=W;e.px-=W;}
-}
-function fly(e,dir,flap,pow){
-  if(e.cd>0)e.cd--;if(e.wing>0)e.wing--;
-  if(dir)e.face=dir>0?1:0;
-  if(flap&&e.cd<=0){e.vy-=FLAP*pow;e.vx+=dir*.42;e.wing=7;e.cd=7;e.ground=false;if(e.kind==='p')sfx.flap(e.i);}
-  if(e.ground){e.vx+=dir*.11;if(!dir)e.vx*=.86;e.vx=Math.max(-1.25,Math.min(1.25,e.vx));}
-  else{e.vy+=G;e.vx+=dir*.018;e.vx*=.996;}
-  const mx=MAXX*(e.spd||1);e.vx=Math.max(-mx,Math.min(mx,e.vx));e.vy=Math.max(UP,Math.min(DOWN,e.vy));
-}
-const dxw=(a,b)=>{let d=b.x-a.x;if(d>W/2)d-=W;if(d<-W/2)d+=W;return d;};
-
-function kill(p,how){
-  if(p.mode!=='live')return;p.mode=how||'fall';p.t=0;buzz(p.i,300);p.vy=-1.5;p.vx*=.3;p.bal=0;if(how==='zap')sfx.zap();else if(how!=='gone')sfx.die();
-}
-function dead(p){ // definitivní konec jednoho života
-  p.mode='wait';p.t=90;
-  if(mode===3){ // týmy: lichí hráči proti sudým, bod vždy bere soupeř
-    const t=1-p.i%2;if(phase!=='end'&&++team[t]>=8){winner=t;phase='end';pt=240;banner=TNAME[t]+' vítězí!';play(null);sfx.clear();}}
-  else if(mode===2){// bod dostane, kdo naposledy praskl balónek; ve dvou vždy soupeř, jinak smolař bod ztrácí
-    const o=players.length===2?players[1-p.i]:p.by&&tick-p.byT<240?p.by:null;p.by=null;
-    if(o)o.wins++;else p.wins=Math.max(0,p.wins-1);
-    if(o&&o.wins>=5&&phase!=='end'){winner=o.i;phase='end';pt=240;banner=PNAME(o.i)+' vítězí!';play(null);sfx.clear();}}
-  else{p.lives--;if(p.lives<=0){p.lives=0;p.mode='out';}
-    if(players.every(q=>q.mode==='out')){phase='end';pt=260;banner='Konec hry';play(null);sfx.over();}}
-}
-const REFILL=180; // 3 sekundy
-function popPlayer(p,by){
-  if(p.inv>0||p.mode!=='live'||!p.bal)return false;
-  p.bal--;p.inv=50;if(by){p.by=by;p.byT=tick;}sfx.pop();buzz(p.i,90);burst(p.x,p.y-20,BP[bal(p.i)].R,10,1.3);
-  if(st.bonus)p.refill=REFILL;        // v bonusu se neumírá, balónky se samy dofouknou
-  else if(p.bal<=0)kill(p,'fall');
-  return true;
-}
-function popFoe(f,p){
-  sfx.pop();burst(f.x,f.y-20,BP[2+f.tier].R,10,1.3);
-  f.mode='chute';f.vy=.3;f.vx*=.4;f.t=0;addScore(p,[500,750,1000][f.tier],f.x,f.y-30);
-}
-function knock(f,p){sfx.hit();f.mode='fall';f.vy=-1.6;f.vx=p?Math.sign(dxw(p,f)||1)*.9:0;f.ground=false;addScore(p,[750,1000,1500][f.tier],f.x,f.y-26);}
-
-function foeAI(f){
-  if(f.mode==='pump'){f.t--;f.vx*=.8;f.vy=0;move(f,16,.3);if(!f.ground){f.mode='chute';return;}
-    if(f.t<=0){f.mode='fly';f.spd=[.55,.75,.95][f.tier];f.vy=-1;f.ground=false;}return;}
-  if(f.mode==='chute'){f.t++;f.vy=.42;f.vx=f.vx*.95+Math.sin(f.t/28)*.03;move(f,16,.5);
-    if(f.ground){f.mode='pump';f.t=f.t0=300-f.tier*50;f.tier=Math.min(2,f.tier+1);f.vx=0;}return;}
-  if(f.mode==='fall'){f.vy=Math.min(2.6,f.vy+.07);f.x+=f.vx;f.y+=f.vy;return;}
-  // létání: míří kousek nad nejbližšího hráče, vyhýbá se vodě
-  if(--f.think<=0){
-    f.think=rnd(18,46)-f.tier*7;let best=null,bd=1e9;
-    for(const p of players)if(p.mode==='live'){const d=Math.abs(dxw(f,p))+Math.abs(p.y-f.y);if(d<bd){bd=d;best=p;}}
-    const chase=best&&Math.random()<[.55,.72,.88][f.tier];
-    f.dir=f.turn>0?f.dir:chase?(Math.abs(dxw(f,best))>10?Math.sign(dxw(f,best)):0):[-1,0,1][Math.random()*3|0];
-    f.ty=chase?best.y-20:rnd(60,200);
-    if(chase&&best.y<f.y-6&&Math.random()<.35)f.dir=-f.dir; // raději uhne, když je hráč nad ním
-  }
-  if(f.turn>0)f.turn--;
-  const flap=(f.y>f.ty+Math.sin(tick/40+f.seed)*8&&f.vy>-.7)||f.y>212||(f.ground);
-  fly(f,f.dir,flap&&Math.random()<.35+f.tier*.12,.8);move(f,26,.8);
-  if(f.bumped){f.dir=Math.sign(f.vx)||(-f.dir)||1;f.turn=50;}
-}
-
-function playerTick(p){
-  p.px=p.x;p.py=p.y;
-  if(p.mode==='out')return;
-  if(p.mode==='wait'){if(--p.t<=0&&phase!=='end'){spawn(p);}return;}
-  if(p.mode==='zap'){if(++p.t>45){p.mode='fall';p.vy=-1;sfx.die();}return;}
-  if(p.mode==='fall'){p.vy=Math.min(3,p.vy+.07);p.x+=p.vx;p.y+=p.vy;if(p.y>H+14){if(!p.sp&&!st.bonus)splash(p.x);dead(p);}return;}
-  const q=phase==='ready'?{}:inp[p.i],dir=(q.r?1:0)-(q.l?1:0);
-  const press=edge('f'+p.i,!!q.f),turbo=q.t&&p.cd<=0&&(tick%2===0);
-  if(p.inv>0)p.inv--;
-  if(p.refill>0&&--p.refill===0){p.bal=2;sfx.bonus();}
-  if(press)p.cd=0;
-  fly(p,dir,p.bal>0&&(press||(turbo&&p.cd<=0)),p.bal===2?1:.8);
-  if(turbo&&p.cd===7)p.cd=9;
-  move(p,p.bal?26:16,.75);
-  if(p.bumped)sfx.bump();
-  if(p.y>WATER+8){splash(p.x);p.mode='gone';dead(p);}
-}
-
-function contacts(){
-  for(const p of players){if(p.mode!=='live')continue;
-    for(const f of foes){
-      if(f.mode==='fall')continue;const d=dxw(p,f),ad=Math.abs(d);if(ad>13)continue;
-      if(f.mode==='fly'){
-        if(Math.abs(p.y-f.y)>24)continue;
-        if(p.y<f.y-5){popFoe(f,p);p.vy=-1.1;}
-        else if(f.y<p.y-5){if(popPlayer(p))f.vy=-1;else f.vy=-.6;}
-        else{const s=Math.sign(d)||1;p.vx=-s*1.1;f.vx=s*1.1;f.turn=40;f.dir=s;sfx.bump();}
-      }else{ // padák nebo pumpování na zemi: stačí dotyk
-        const top=f.mode==='chute'?f.y-28:f.y-16;
-        if((f.mode!=='chute'||f.t>30)&&p.y>top&&p.y-26<f.y)knock(f,p);
-      }
-    }
-    for(const b of bubbles)if(!b.dead&&Math.abs(dxw(p,b))<13&&b.y>p.y-32&&b.y<p.y+6){b.dead=1;sfx.bonus();addScore(p,500,b.x,b.y);}
-    for(const b of floaters)if(!b.dead&&Math.abs(dxw(p,b))<13&&b.y>p.y-30&&b.y<p.y+6){b.dead=1;bonusGot++;sfx.pop();burst(b.x,b.y,BP[b.c].R,8,1.2);addScore(p,300,b.x,b.y-8);}
-    if(p.inv<=0)for(const b of bolts)if(Math.abs(dxw(p,b))<9&&b.y>p.y-26&&b.y<p.y+2){b.dead=1;kill(p,'zap');}
-  }
-  for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){const a=players[i],b=players[j],foe=mode===2||mode===3&&(i+j)%2===1||mode===1&&(st.bonus||opt.ff);if(a.mode==='live'&&b.mode==='live'){const d=dxw(a,b);
-    if(Math.abs(d)<13&&Math.abs(a.y-b.y)<24){const s=Math.sign(d)||1;
-      if(foe&&a.y<b.y-5){popPlayer(b,a);a.vy=-1.1;}
-      else if(foe&&b.y<a.y-5){popPlayer(a,b);b.vy=-1.1;}
-      else{sfx.bump();if(a.y<b.y-5)a.vy=-1.1;else if(b.y<a.y-5)b.vy=-1.1;}
-      a.vx=-s*1.1;b.vx=s*1.1;}}}
-}
-
-function vodnikTick(){
-  if(st.bonus)return;
-  if(!vod){
-    if(phase!=='play')return;
-    for(const e of[...players,...foes]){
-      const live=e.mode==='live'||e.mode==='fly';if(!live||e.ground||e.y<222||e.x<118||e.x>362)continue;
-      e.low=(e.low||0)+1;if(e.low>(e.kind==='p'?34:60)){e.low=0;vod={x:e.x,t:0,target:e};sfx.warn();}}
-    return;
-  }
-  vod.t++;const up=vod.t<22?vod.t/22:vod.t<46?1:Math.max(0,1-(vod.t-46)/24);vod.up=up;
-  if(vod.t<22)vod.x+=Math.max(-.9,Math.min(.9,vod.target.x-vod.x));
-  vod.x=Math.max(120,Math.min(360,vod.x));
-  if(vod.t>12&&vod.t<46)for(const e of[...players,...foes]){
-    if(vod.got||!(e.mode==='live'||e.mode==='fly')||Math.abs(e.x-vod.x)>13||e.y<230)continue;
-    vod.got=1;sfx.chomp();splash(e.x);if(e.kind==='p'){kill(e,'gone');dead(e);}else e.dead=1;}
-  if(vod.t>70)vod=null;
-}
-function stormTick(){
-  if(!clouds.length||phase!=='play')return;
-  if(--stormT===80){const k=clouds[Math.random()*clouds.length|0];k.ch=80;sfx.warn();}
-  for(const k of clouds)if(k.ch>0&&--k.ch===0){sfx.bolt();if(bolts.length<3){const s=Math.random()<.5?-1:1,v=1+Math.min(.5,stageNo*.03);bolts.push({x:k.x,y:k.y+12,px:k.x,py:k.y+12,vx:s*v,vy:v*.8});}stormT=Math.max(420,900-stageNo*30);}
-  for(const b of bolts){b.px=b.x;b.py=b.y;
-    const t=(x,y)=>st.p.some(p=>x+4>p.x&&x-4<p.x+p.w&&y+4>p.y&&y-4<p.y+p.h);
-    if(b.x+b.vx<5||b.x+b.vx>W-5||t(b.x+b.vx,b.y))b.vx*=-1;b.x+=b.vx;
-    if(b.y+b.vy<5||t(b.x,b.y+b.vy))b.vy*=-1;b.y+=b.vy;
-    if(b.y>WATER){b.dead=1;splash(b.x);}}
-}
-
-function step(){
-  if(commonStep())return;
-  // hra
-  if(phase==='ready'&&--pt<=0)phase='play';
-  for(const p of players)playerTick(p);
-  for(const f of foes){f.px=f.x;f.py=f.y;if(phase!=='ready'||f.mode!=='pump')foeAI(f);
-    if(f.y>WATER+8&&!f.dead){f.dead=1;splash(f.x);if(mode<2)bubbles.push({x:Math.max(110,Math.min(370,f.x)),y:WATER+4,s:Math.random()*6});}}
-  foes=foes.filter(f=>!f.dead);
-  if(phase!=='end')contacts();
-  vodnikTick();stormTick();bolts=bolts.filter(b=>!b.dead);
-  for(const b of bubbles){b.y-=.55;b.x+=Math.sin(tick/22+b.s)*.4;if(b.y<-10)b.dead=1;}bubbles=bubbles.filter(b=>!b.dead);
-  if(st.bonus&&phase==='play'){
-    if(bonusLeft>0&&tick%46===0){bonusLeft--;floaters.push({x:PIPES[Math.random()*4|0],y:214,c:Math.random()*5|0,s:Math.random()*6});}
-    for(const b of floaters){b.y-=.75;b.x+=Math.sin(tick/26+b.s)*.5;if(b.y<-12)b.dead=1;}
-  }
-  floaters=floaters.filter(b=>!b.dead);
-  for(const q of parts){q.x+=q.vx;q.y+=q.vy;q.vy+=q.g;q.t--;}parts=parts.filter(q=>q.t>0);
-  for(const q of pops){q.y-=.3;q.t--;}pops=pops.filter(q=>q.t>0);
-  if(phase==='play'&&mode<2){
-    if(st.bonus?(!bonusLeft&&!floaters.length):!foes.length){phase='clear';pt=150;sfx.clear();play(null);
-      if(st.bonus){banner=bonusGot===20?'Všech 20! +10000':'Prasklo '+bonusGot+' z 20';if(bonusGot===20)for(const p of players)if(p.lives>0)addScore(p,10000,p.x,p.y-30);}
-      else banner='Kolo hotové';}
-  }
-  if(mode>1&&phase==='play'&&tick%3600===0){stageNo++;}
-  if(phase==='clear'&&--pt<=0){stageNo++;loadStage();}
-  if(phase==='end'&&(--pt<=0||(pt<170&&nav.go)))toMenu();
-}
-
-
-
-// ───────── Kreslení ─────────
-function castle(x,X,base,sc,col,win){
-  const r=(a,b,w,h)=>x.fillRect(X+a*sc,base-(b+h)*sc,w*sc,h*sc),t=(a,b,w,h)=>{x.beginPath();x.moveTo(X+a*sc,base-b*sc);x.lineTo(X+(a+w/2)*sc,base-(b+h)*sc);x.lineTo(X+(a+w)*sc,base-b*sc);x.fill();};
-  x.fillStyle=col;r(0,0,120,24);r(6,24,16,26);t(3,50,22,22);r(40,24,24,40);t(36,64,32,34);r(76,24,14,20);t(73,44,20,20);r(100,24,14,34);t(97,58,20,24);
-  for(let i=0;i<120;i+=8)r(i,24,4,4);
-  x.fillStyle=win;for(const[a,b]of[[12,36],[49,50],[49,34],[82,34],[106,44],[106,30],[28,10],[66,12],[90,10]])r(a,b,3,5);
-}
-function paint(x){
-  const bands=['#0b0d2e','#10133d','#171a4d','#20205c','#2c2768','#3b2f73','#4f387b','#663f7d','#80487b','#9b5374'];
-  bands.forEach((b,i)=>{x.fillStyle=b;x.fillRect(0,i*26,W,27);});
-  let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
-  for(let i=0;i<95;i++){const y=r()*150,z=r()>.86?2:1;x.fillStyle=r()>.7?'#ffe9b0':'#b9c4ff';x.globalAlpha=1-y/210;x.fillRect(r()*W,y,z,z);}x.globalAlpha=1;
-  const mx=402,my=46;x.fillStyle='#fff1c4';x.beginPath();x.arc(mx,my,17,0,7);x.fill();
-  x.fillStyle='#ecd59b';for(const[a,b,q]of[[-6,-4,3.5],[5,5,4.5],[4,-8,2]]){x.beginPath();x.arc(mx+a,my+b,q,0,7);x.fill();}
-  const hill=(col,b,a,f,o)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,H);for(let i=0;i<=W;i+=4)x.lineTo(i,b-a*Math.sin(i*f+o)-a*.5*Math.sin(i*f*2.3+o));x.lineTo(W,H);x.fill();};
-  hill('#4a3270',212,12,.016,1);castle(x,176,204,.95,'#33265c','#ffcf6b');hill('#33265c',226,9,.021,4);hill('#221d4a',240,6,.03,2);
-  if(!st.bonus){x.fillStyle='#173a78';x.fillRect(0,WATER,W,20);x.fillStyle='#122c60';x.fillRect(0,WATER+9,W,12);}
-  for(const p of st.p){
-    x.fillStyle='#5a3a34';x.fillRect(p.x,p.y,p.w,p.h);x.fillStyle='#452a2e';
-    for(let i=0;i<p.w;i+=12)for(let j=6;j<p.h;j+=7)x.fillRect(p.x+i+(j%2)*6,p.y+j,Math.min(6,p.w-i),2);
-    x.fillStyle='#3f9c4b';x.fillRect(p.x,p.y,p.w,4);for(let i=0;i<p.w;i+=6)x.fillRect(p.x+i,p.y+4,3,2);
-    x.fillStyle='#8be36b';x.fillRect(p.x,p.y,p.w,1.5);
-    x.fillStyle='#2e1b24';x.fillRect(p.x,p.y+p.h-1.5,p.w,1.5);
-  }
-  if(st.bonus)for(const q of PIPES){x.fillStyle='#8e3b3b';x.fillRect(q-9,220,18,24);x.fillStyle='#b85450';for(let j=0;j<4;j++)for(let i=0;i<2;i++)x.fillRect(q-8+i*9-(j%2)*0,221+j*6,7,4);x.fillStyle='#d9cfc0';x.fillRect(q-12,214,24,6);}
-}
-function drawBg(){
-  if(opt.smooth){bg.setTransform(S,0,0,S,0,0);paint(bg);}
-  else{const t=document.createElement('canvas');t.width=W;t.height=H;paint(t.getContext('2d'));bg.setTransform(1,0,0,1,0,0);bg.imageSmoothingEnabled=false;bg.drawImage(t,0,0,W*S,H*S);}
-}
-function person(e,a){
-  let x=e.px+(e.x-e.px)*a,y=e.py+(e.y-e.py)*a;const pl=e.kind==='p',id='e'+e.tier;
-  if(pl&&(e.mode==='wait'||e.mode==='out'||e.mode==='gone'))return;
-  if(pl&&e.mode==='live'&&e.inv>0&&(tick>>2)%2&&state==='play')return;
-  let f=e.wing>0||(e.mode==='fall'&&(tick>>2)%2)?'b':'a';
-  if(e.ground&&Math.abs(e.vx)>.2){f=(tick>>3)%2?'b':'a';}
-  const bn=pl?bal(e.i):2+e.tier,line=(x0)=>rect(x0,y-18,.7,6,'#d8d4e8');
-  if(pl&&e.mode==='live'){const s=Math.sin(tick/18)*.6;
-    if(e.bal===2){line(x-4);line(x+4);wspr('b'+bn,x-10,y-28+s);wspr('b'+bn,x+1,y-28-s);}else if(e.bal===1){line(x);wspr('b'+bn,x-4.5,y-28+s);}
-    if(e.refill>0&&!e.bal){const k=1-e.refill/REFILL,w=2+k*7,h=2+k*9;rect(x-w/2,y-18-h,w,h,BP[bn].R);rect(x-w/2+w*.2,y-18-h*.8,w*.2,h*.3,'#fff');}}
-  if(pl&&mode&&e.mode==='live'&&mine.includes(e.i)){const Y=y-(e.bal?36:26)+Math.sin(tick/10);for(let k=0;k<4;k++)rect(x-3.5+k,Y+k,7-2*k,1,'#ffe45c');}
-  if(!pl&&e.mode==='fly'){line(x);wspr('b'+bn,x-4.5,y-28);}
-  if(!pl&&e.mode==='chute')wspr('c'+e.tier,x-9,y-26);
-  if(!pl&&e.mode==='pump'){const k=1-e.t/e.t0;f=(tick>>3)%2?'a':'b';const w=2+k*7,h=2+k*9,X=x+(e.face?9:-9);
-    rect(X-w/2,y-9-h,w,h,BP[bn].R);rect(X-w/2+w*.2,y-9-h*.8,w*.2,h*.3,'#fff');rect(X-.4,y-9,.8,7,'#d8d4e8');}
-  if(pl&&e.ground&&f==='b')f='w';
-  wspr(pl?zvir(picks[e.i],e.i,f,!e.face):id+f+(e.face?0:1),x-7.5,y-16);
-  if(pl&&e.mode==='zap'&&(tick>>2)%2){rect(x-11,y-20,22,2,'#ffe45c');rect(x-11,y-10,22,2,'#fff');rect(x-11,y-1,22,2,'#ffe45c');}
-}
-function cloud(k){
-  const y=k.y,on=k.ch>0&&(k.ch>>2)%2,a=on?'#fff6c0':'#8f93bd',b=on?'#ffe45c':'#6a6d9c';
-  for(const[x,Y,w,h,f]of[[-20,-2,40,9,b],[-14,-7,16,8,a],[0,-10,14,10,a],[-18,-3,36,6,a],[-10,-12,8,6,a],[12,-5,8,5,a]])rect(k.x+x,y+Y,w,h,f);
-}
-function water(){
-  if(st.bonus)return;
-  c.globalAlpha=.85;rect(0,WATER+5,W,H-WATER-5,'#173a78');c.globalAlpha=1;
-  for(let i=0;i<W;i+=16){const o=Math.sin(tick/26+i*.5)*2.2;rect((i+tick*.12)%W,WATER+o*.4,9,1.5,'#7fd8ff');rect((i+8+W-tick*.08%W)%W,WATER+8+o*.4,7,1.2,'#3d78c8');}
-}
-function render(a){
-  if(commonRender())return;
-  for(const k of clouds)cloud(k);
-  if(vod){const u=vod.up||0;spr('vod',vod.x-10,WATER+6-u*26);}
-  for(const b of floaters)wspr('b'+b.c,b.x-4.5,b.y-6);
-  for(const f of foes)person(f,a);for(const p of players)person(p,a);
-  water();
-  // břehy překryjí vodu
-  if(!st.bonus)for(const p of st.p.slice(0,2)){const X=Math.max(0,p.x),w=Math.min(W,p.x+p.w)-X;c.drawImage(bgC,Math.round(X*S),Math.round(p.y*S),Math.round(w*S),Math.round((H-p.y)*S),Math.round(X*S),Math.round(p.y*S),Math.round(w*S),Math.round((H-p.y)*S));}
-  if(!st.bonus)for(const e of[...players,...foes])if(e.ground)person(e,a);
-  for(const b of bubbles){const x=b.x,y=b.y;for(const[X,Y,w,h]of[[-4,-7,8,1.5],[-4,5.5,8,1.5],[-7,-4,1.5,8],[5.5,-4,1.5,8],[-6,-6,2,2],[4,-6,2,2],[-6,4,2,2],[4,4,2,2]])rect(x+X,y+Y,w,h,'#aee8ff');rect(x-3,y-4,2,2,'#fff');}
-  for(const b of bolts)spr('bolt'+((tick>>2)%2),b.px+(b.x-b.px)*a-4,b.py+(b.y-b.py)*a-4);
-  for(const q of parts)rect(q.x,q.y,q.s,q.s,q.col);
-  for(const q of pops)text(q.s,q.x,q.y,'#ffe45c',1,'c');
-  hud();
-  if(phase!=='play'&&(phase!=='ready'||pt>0)){text(banner,W/2,70,phase==='end'?'#ffe45c':'#fff',2,'c');
-    if(phase==='ready'&&pt>30)text('Připravit',W/2,96,'#7fd8ff',1,'c');}
-  if(state==='pause')drawPause();
-}
-function hud(){
-  const one=(p,x,y,al)=>{const s=mode===2?p.wins+' b.':String(p.score).padStart(6,'0'),k=BP[PB[p.i]];text(s,x,y,PC[p.i],1,al);
-    if(mode<2)for(let i=0;i<Math.min(6,Math.max(0,p.lives-1));i++){const X=al==='r'?x-44-i*8-6:x+44+i*8;rect(X,y,5,5,k.R);rect(X+1,y+5,3,1,k.r);rect(X+1,y+1,1.4,1.4,k.W);}};
-  if(mode===3){text(TNAME[0]+' '+team[0],10,9,PC[0]);text(TNAME[1]+' '+team[1],W-10,9,PC[1],1,'r');return;}
-  players.forEach((p,i)=>one(p,i%2?W-10:10,i<2?9:22,i%2?'r':''));
-  if(mode<2){text('Rekord '+String(hi).padStart(6,'0'),W/2,9,'#fff',1,'c');}
-}
-function drawMenu(){
-  water();
-  c.drawImage(bgC,0,Math.round(244*S),Math.round(104*S),Math.round(26*S),0,Math.round(244*S),Math.round(104*S),Math.round(26*S));
-  c.drawImage(bgC,Math.round(376*S),Math.round(244*S),Math.round(104*S),Math.round(26*S),Math.round(376*S),Math.round(244*S),Math.round(104*S),Math.round(26*S));
-  text('Balónková',W/2,26,'#ffe45c',4,'c');text('rvačka',W/2,72,'#ff7a5c',4,'c');
-  drawItems();
-  const y=Math.sin(tick/30)*7,mk=(o)=>Object.assign({vx:0,vy:0,mode:'live',inv:0,ground:false,bal:2,wing:tick%28<8?1:0,tier:0},o);
-  const at=(o)=>{const e=mk(o);e.px=e.x;e.py=e.y;person(e,1);};
-  at({kind:'p',i:0,x:74,y:196+y,face:1});at({kind:'p',i:1,x:404,y:194-y,face:0});at({kind:'p',i:2,x:34,y:160-y,face:1});at({kind:'p',i:3,x:446,y:158+y,face:0});
-  at({kind:'e',mode:'fly',tier:0,x:112,y:112-y,face:1});at({kind:'e',mode:'fly',tier:2,x:366,y:116+y,face:0});
-  text('Rekord '+String(hi).padStart(6,'0'),W/2,247,'#fff',1,'c');
-  drawFoot(260);
-}
-
-// ───────── Přenos obrazu na mobily ─────────
-function snapGame(){
-  return {g:STAGES.indexOf(st),w:team,H:hi,
-    P:players.map(p=>[p.i,R1(p.x),R1(p.y),p.mode,B1(p.inv>0),B1(p.wing>0),B1(p.ground),B1(Math.abs(p.vx)>.2),p.bal,p.refill,p.face,p.score,p.wins,p.lives]),
-    F:foes.map(f=>[f.id,R1(f.x),R1(f.y),f.mode,f.tier,B1(f.wing>0),B1(f.ground),B1(Math.abs(f.vx)>.2),f.t,f.t0,f.face]),
-    B:bolts.map(b=>[R1(b.x),R1(b.y)]),U:bubbles.map(b=>[R1(b.x),R1(b.y)]),L:floaters.map(b=>[R1(b.x),R1(b.y),b.c]),
-    T:parts.slice(-50).map(q=>[R1(q.x),R1(q.y),q.s,q.col]),O:pops.map(q=>[R1(q.x),R1(q.y),q.s]),
-    V:vod?[R1(vod.x),R1(vod.up||0)]:0,C:clouds.map(k=>k.ch)};
-}
-function showGame(s,glide){
-  team=s.w;hi=s.H;
-  const g=s.g<0?BONUS:STAGES[s.g];if(g!==st){st=g;st.bonus=s.g<0;drawBg();}
-  players=s.P.map(a=>glide(players.find(o=>o.i===a[0]),{kind:'p',i:a[0],x:a[1],y:a[2],mode:a[3],inv:a[4],wing:a[5],ground:!!a[6],vx:a[7],bal:a[8],refill:a[9],face:a[10],score:a[11],wins:a[12],lives:a[13]}));
-  foes=s.F.map(a=>glide(foes.find(o=>o.id===a[0]),{kind:'e',id:a[0],x:a[1],y:a[2],mode:a[3],tier:a[4],wing:a[5],ground:!!a[6],vx:a[7],t:a[8],t0:a[9],face:a[10]}));
-  bolts=s.B.map((a,i)=>glide(bolts[i],{x:a[0],y:a[1]}));bubbles=s.U.map(a=>({x:a[0],y:a[1]}));floaters=s.L.map(a=>({x:a[0],y:a[1],c:a[2]}));
-  parts=s.T.map(a=>({x:a[0],y:a[1],s:a[2],col:a[3]}));pops=s.O.map(a=>({x:a[0],y:a[1],s:a[2]}));
-  vod=s.V?{x:s.V[0],up:s.V[1]}:null;clouds=st.cl.map((a,i)=>({x:a[0],y:a[1],ch:s.C[i]||0}));
-}
-function toTitle(){st=STAGES[0];st.bonus=false;foes=[];drawBg();play('title');}
-startHra();
-window.rvacka={show,wake,snapshot,get s(){return{mine,team,code,phoneMsg,pads,link:LINK+'ovladac.html#'+code,state,phase,stageNo,S,mode,tick,players,foes,bolts,bubbles,vod,hi,bonusGot}},go(n){stageNo=n;loadStage();},step,get foesRef(){return foes}};
 </script>
 </body>
 </html>
