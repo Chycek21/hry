@@ -86,6 +86,7 @@ body.kriz #dp [data-k=u]{display:grid;left:var(--k);top:0}
 body.kriz #dp [data-k=l]{left:0;top:var(--k)}body.kriz #dp [data-k=r]{right:0;top:var(--k)}
 body.kriz #dp [data-k=d]{left:var(--k);top:calc(var(--k)*2);height:var(--k)}
 }
+#move.luk #mr0,#move.luk #mn,#move.luk #mk{display:none}
 /* mobil jako raketa (tenis): nic se nemačká, jen se na začátku srovná směr */
 #rak{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh;padding:100px 20px 74px;background:linear-gradient(#2c2768,#171a4d);touch-action:none;text-align:center}
 .view #rak{background:none;padding:calc(56vw + 60px) 16px 16px;gap:3vh}
@@ -149,12 +150,13 @@ body.mava:not(.view) #foot{justify-content:flex-end}
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
 <label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button>Připojit</button><button id="stb" type="button">Moje statistiky</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/hry.js?v=17"></script>
-<script src="lib/profil.js?v=17"></script>
-<script src="lib/pad.js?v=17"></script>
-<script src="lib/pohyb.js?v=17"></script>
-<script src="lib/raketa.js?v=17"></script>
-<script src="lib/telo.js?v=17"></script>
+<script src="lib/hry.js?v=18"></script>
+<script src="lib/profil.js?v=18"></script>
+<script src="lib/pad.js?v=18"></script>
+<script src="lib/pohyb.js?v=18"></script>
+<script src="lib/raketa.js?v=18"></script>
+<script src="lib/luk.js?v=18"></script>
+<script src="lib/telo.js?v=18"></script>
 <script>
 {
 'use strict';
@@ -242,10 +244,11 @@ function game(f){try{const g=view.contentWindow&&view.contentWindow.rvacka;if(g)
 let rada='';
 const jaNaRade=()=>!!num.t&&(Array.isArray(na)?na.includes(num.t-1):na===num.t-1); // na dvou drahách může házet víc hráčů naráz
 function mavani(){
-  raketa();const je=!!(mv===1&&(Array.isArray(na)||na>=0)&&live&&disp.checked),ja=jaNaRade();
+  const je4=mv===4&&lukJe();raketa();$('move').classList.toggle('luk',je4);const je=!!((mv===1||je4)&&(Array.isArray(na)||na>=0)&&live&&disp.checked),ja=jaNaRade();
   $('move').hidden=!je;document.body.classList.toggle('mava',je||!$('rak').hidden);$('move').classList.toggle('ne',!ja);
   if(je)$('mt').textContent=rada||(!ja?(tren?'Koule se kutálí…':Array.isArray(na)?'Počkej, teď hází někdo jiný.':'Teď hraje hráč '+(na+1)):tren&&pohybKal?'Hoď třikrát rovně a tak silně, jak ti to vyhovuje. Hod '+(pohybKal.length+1)+' ze 3.':tren&&pohybJe()?'Trénink: házej, kdy chceš. Displej '+(pohybLevak?'doleva':'doprava')+', drž, mávni a pusť.':pohybJe()?'Jsi na řadě! Displej '+(pohybLevak?'doleva, pravá':'doprava, levá')+' hrana míří '+(soubor==='cornhole.html'?'k desce':'ke kuželkám')+'. Drž, mávni a pusť.':'Jsi na řadě! Ťukni pro sílu a znovu pro hod.');
   $('mh').textContent=pohybJe()?'Drž':'Hod';$('mk').textContent=pohybLevak?'Levá ruka':'Pravá ruka';$('mk').hidden=!pohybJe();
+  if(je4){$('mk').hidden=true;$('mh').textContent=lukDrz?'Pusť = výstřel':'Drž';if(!rada)$('mt').textContent=lukDrz?'Táhni mobil k sobě a natáčením miř.':'Namiř horní hranu na televizi, drž tlačítko a táhni mobil k sobě jako tětivu.';}
   $('mn').hidden=!tren||!pohybJe();$('mu').textContent=pohybKal?'Zrušit nastavování':'Nastavit hod podle mě';$('mz').hidden=!!pohybKal||!pohybMuj();
 }
 // ── Raketa (tenis): švih se pozná sám ──
@@ -276,11 +279,15 @@ for(const[i,b]of[['ml',1],['mr',2],['ms',4],['mm',128]]){const e=$(i);
   e.addEventListener('pointerdown',v=>{v.preventDefault();mb|=b;update();if(e.setPointerCapture)e.setPointerCapture(v.pointerId);});
   for(const n of['pointerup','pointercancel'])e.addEventListener(n,()=>{mb&=~b;update();});}
 $('mk').addEventListener('click',()=>{pohybRuka(!pohybLevak);mavani();});
+function posliLuk(p,q){if(conn&&conn.open&&jaNaRade())try{conn.send({lu:[...(q||lukStav()),p]});}catch(e){}}
+setInterval(()=>{if(lukDrz)posliLuk(0);},33);
 let hodId=null; // hází prst, který se tlačítka dotkl poslední; ostatní prsty a dlaň se ignorují
 $('mh').addEventListener('pointerdown',v=>{v.preventDefault();hodId=v.pointerId;$('mh').classList.add('on');$('mh').setPointerCapture(v.pointerId);screenOn();
+  if(mv===4&&lukJe()){lukStart();posliLuk(0);mavani();return;}
   if(pohybJe())pohybStart();else{mb|=16;update();}});
 for(const n of['pointerup','pointercancel'])$('mh').addEventListener(n,v=>{if(v.pointerId!==hodId)return;hodId=null;$('mh').classList.remove('on');
   if(mb&16){mb&=~16;update();return;}
+  if(lukDrz){const q=lukPust();if(navigator.vibrate)navigator.vibrate(40);if(mv===4)posliLuk(1,q);rekni(q[2]<.25?'Natáhni víc: táhni mobil k sobě.':'Letí! Natažení '+Math.round(q[2]*100)+' %',1300);return;}
   if(!jaNaRade()){pohybZrus();return;}
   const h=pohybKonec();
   if(!h){rekni('Mávni víc a pusť až při švihu.');return;}

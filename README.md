@@ -8,6 +8,7 @@
 - **Tenis** (mobil je raketa, švih se pozná bez tlačítka): https://chycek21.github.io/hry/tenis.html
 - **Zvířecí závody** (semafor a vajíčko na lžíci, běhá se na místě s mobilem): https://chycek21.github.io/hry/zavody.html
 - **Cornhole** (házení pytlíků na desku): https://chycek21.github.io/hry/cornhole.html
+- **Lukostřelba** (mobil je šíp na tětivě, terče nebo balónky): https://chycek21.github.io/hry/lukostrelba.html
 
 Společný základ her je v `lib/jadro.js`, zvířátka v `lib/zviratka.js`.
 
