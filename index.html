@@ -31,6 +31,7 @@ main{max-width:1500px;margin:0 auto;padding:28px 20px 40px}
 #kdo li{padding:6px 14px;border-radius:99px;background:#173f24;color:#b9d8b5}#kdo li.je{color:#fff;font-weight:700}
 #ja{margin-bottom:26px;padding:18px;border-radius:18px;background:#1f5430}#ja h2{margin:0;font-size:22px}#ja p{margin:8px 0 0;color:#e6f6df}
 #jm{width:12ch;padding:10px 12px;border:3px solid #8fc98a;border-radius:12px;background:#173f24;color:#fff;font:inherit;font-size:20px;font-weight:700}#jmz{color:#ffe08a}
+#hb{min-height:44px;padding:0 18px;border:2px solid #8fc98a;border-radius:14px;background:none;color:#fff;font:inherit;font-size:16px}
 #pripoj{min-height:48px;padding:0 22px;border:0;border-radius:14px;background:#ffb02e;color:#22070d;font:inherit;font-weight:700}
 @media(max-width:560px){#mob{grid-template-columns:1fr}}
 #sin{margin-top:34px}#sin div{overflow-x:auto;margin-top:10px;border-radius:18px;background:#1f5430}
@@ -51,7 +52,7 @@ main{max-width:1500px;margin:0 auto;padding:28px 20px 40px}
 <main>
 <section id="mob"><canvas id="qr" hidden></canvas><div><h2>Mobily jako ovladače</h2><p id="stav" role="status"></p><button id="pripoj" type="button">Připojit mobily</button><ul id="kdo"></ul></div></section>
 <ul id="hry"></ul>
-<section id="ja" hidden><h2>Tvoje jméno</h2><p>Platí, když hraješ přímo tady i když je mobil ovladač k televizi.</p><p><input id="jm" maxlength="10" autocomplete="off" aria-label="Tvoje jméno" placeholder="Zadej jméno"> <span id="jmz" role="status"></span></p></section>
+<section id="ja" hidden><h2>Tvoje jméno</h2><p>Platí, když hraješ přímo tady i když je mobil ovladač k televizi.</p><p><input id="jm" maxlength="10" autocomplete="off" aria-label="Tvoje jméno" placeholder="Zadej jméno"> <span id="jmz" role="status"></span></p><p id="jah" hidden>Teď hraje host. Nic se nepočítá na tvůj účet.</p><p><button id="hb" type="button"></button></p></section>
 <section id="sin" hidden><h2>Síň slávy</h2><div><table id="tab"></table></div></section>
 <section id="jak">
 <h2>Jak se hraje ve více lidech</h2>
@@ -60,10 +61,10 @@ main{max-width:1500px;margin:0 auto;padding:28px 20px 40px}
 <p><b>Zvířátka:</b> před hrou si každý vybere to svoje. Hrát můžou jeden až čtyři hráči.</p>
 </section>
 </main>
-<script src="lib/pad.js?v=19"></script>
-<script src="lib/hry.js?v=19"></script>
-<script src="lib/profil.js?v=19"></script>
-<script src="lib/spojeni.js?v=19"></script>
+<script src="lib/pad.js?v=20"></script>
+<script src="lib/hry.js?v=20"></script>
+<script src="lib/profil.js?v=20"></script>
+<script src="lib/spojeni.js?v=20"></script>
 <script>
 // to, co spojení s mobily čeká od stránky
 const store={get:Profil.cti,set:Profil.pis},sfx={life(){}},HRA={};
@@ -131,6 +132,8 @@ function sin(){
 if(touchOn){const e=$('jm');$('ja').hidden=false;$('mob').before($('ja'));e.value=Profil.jmeno(Profil.cti('jmeno',''));
   e.addEventListener('change',()=>{const v=Profil.jmeno(e.value);if(Hraci.obsazeno(Profil.ja(),v)){$('jmz').textContent='Jméno '+v+' už má jiný hráč.';return;}
     Profil.pis('jmeno',v);e.value=v;$('jmz').textContent=v?'Uloženo':'';sin();});
+  const hu=()=>{const v=hostuje(),j=Profil.jmeno(Profil.cti('jmeno',''));$('jah').hidden=!v;e.disabled=v;$('hb').textContent=v?'Hrát zase '+(j?'jako '+j:'na svůj účet'):'Půjčuju mobil hostovi';};
+  $('hb').addEventListener('click',()=>{hostZmen(!hostuje());hu();});$('hb').addEventListener('keydown',q=>q.stopPropagation());hu();
   e.addEventListener('keydown',q=>{q.stopPropagation();if(q.key==='Enter')e.blur();});}
 $('pripoj').addEventListener('click',()=>{openPhones();number();});
 document.addEventListener('focusin',()=>number());

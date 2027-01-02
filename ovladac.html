@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 #join button{min-height:52px;padding:0 28px;border:0;border-radius:14px;background:#ffb02e;color:#22070d;font:inherit;font-size:20px}
 #join label{display:flex;gap:10px;align-items:center;text-align:left;min-height:44px}#join input[type=checkbox]{width:26px;height:26px;accent-color:#ffb02e}
 #join #jl{gap:10px}#join #jm,#jm2{width:11ch;font-family:inherit;font-size:20px;font-weight:700;text-align:left}
-#join #stb{min-height:44px;background:none;border:2px solid #8f93bd;color:#fff;font-size:16px}
+#join #stb,#join #hb{min-height:44px;background:none;border:2px solid #8f93bd;color:#fff;font-size:16px}
 #sta{position:fixed;inset:0;z-index:3;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 16px;background:#171a4d;touch-action:pan-y}
 #jn{margin:0;max-width:30ch;text-align:center;color:#ffb3a6;font-size:17px}
 #sta h1{margin:0;font-size:24px;color:#ffe45c}#sta table{border-collapse:collapse;font-size:15px}#sta th{color:#b9c4ff;font-size:13px}#sta th,#sta td{padding:8px 9px;text-align:right;border-bottom:1px solid #3a3a7a;white-space:nowrap}#sta th:first-child,#sta td:first-child{text-align:left;white-space:normal}
@@ -142,21 +142,21 @@ body.mava:not(.view) #foot{justify-content:flex-end}
 <div id="mr0"><button id="ml" type="button" aria-label="Vlevo">◀</button><button id="ms" type="button">Místo / směr</button><button id="mr" type="button" aria-label="Vpravo">▶</button></div></div>
 <div id="rak" hidden><button id="rm" type="button">Menu</button><p id="rt"></p><div id="lz" hidden><i></i></div><button id="rz" type="button"></button></div>
 <div id="top" role="status"></div>
-<div id="foot"><div id="list" style="display:contents"></div><button id="tog" type="button"></button><button id="vt" type="button"></button><button id="st" type="button"></button><button id="sts" type="button">Statistiky</button><button id="more" class="v" type="button">Volby</button></div>
+<div id="foot"><div id="list" style="display:contents"></div><button id="tog" type="button"></button><button id="vt" type="button"></button><button id="st" type="button"></button><button id="hf" type="button"></button><button id="sts" type="button">Statistiky</button><button id="more" class="v" type="button">Volby</button></div>
 <div id="sta" hidden><h1>Moje statistiky</h1><label>Přezdívka <input id="jm2" maxlength="10" autocomplete="off"></label><p id="jn" role="alert" hidden></p><div id="stt"></div><button id="stz" type="button">Zavřít</button></div>
 <form id="join"><h1>Mobil jako ovladač</h1><p id="msg">Opiš kód, který vidíš ve hře.</p>
 <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Kód ze hry">
 <label id="jl">Přezdívka <input id="jm" maxlength="10" autocomplete="off" placeholder="nemusí být"></label>
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
-<label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button>Připojit</button><button id="stb" type="button">Moje statistiky</button></form>
+<label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button id="pb">Připojit</button><button id="hb" type="button"></button><button id="stb" type="button">Moje statistiky</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/hry.js?v=19"></script>
-<script src="lib/profil.js?v=19"></script>
-<script src="lib/pad.js?v=19"></script>
-<script src="lib/pohyb.js?v=19"></script>
-<script src="lib/raketa.js?v=19"></script>
-<script src="lib/luk.js?v=19"></script>
-<script src="lib/telo.js?v=19"></script>
+<script src="lib/hry.js?v=20"></script>
+<script src="lib/profil.js?v=20"></script>
+<script src="lib/pad.js?v=20"></script>
+<script src="lib/pohyb.js?v=20"></script>
+<script src="lib/raketa.js?v=20"></script>
+<script src="lib/luk.js?v=20"></script>
+<script src="lib/telo.js?v=20"></script>
 <script>
 {
 'use strict';
@@ -228,7 +228,7 @@ function show(){
   const who=k=>num[k]?'hráč '+num[k]:full.includes(k)?'plno':'…';
   $('list').textContent='';let n=0;
   for(const i of gps.keys()){const e=document.createElement('span');e.textContent='Ovladač '+(++n)+': '+who('g'+i);$('list').append(e);}
-  if(live){status(full.length&&!Object.keys(num).length?'Hra už má čtyři hráče.':doma?'Vyber hru: '+doma:disp.checked?'Připojeno – '+who('t'):'Připojeno');
+  if(live){status(full.length&&!Object.keys(num).length?'Hra už má čtyři hráče.':doma?'Vyber hru: '+doma:disp.checked?'Připojeno – '+who('t')+(hostuje()?' (host)':''):'Připojeno');
     top_.style.background=disp.checked&&num.t?['#d8433b','#2f6fd0','#6b7299','#c4487f'][num.t-1]:'';}
 }
 function setDisp(v){disp.checked=v;try{localStorage.setItem('rvacka.disp',v?'1':'0');}catch(e){}fingers.clear();update();send();show();}
@@ -297,8 +297,16 @@ for(const n of['pointerup','pointercancel'])$('mh').addEventListener(n,v=>{if(v.
   else rekni(h.s>.75?'Pořádná rána!':'Letí to!');});
 setInterval(mavani,500);
 
+// ── Host: půjčený mobil nehraje na účet majitele ──
+function hostUkaz(){const v=hostuje(),j=Profil.jmeno(Profil.cti('jmeno',''));
+  $('pb').textContent=v?'Připojit jako host':'Připojit';$('hb').textContent=v?'Hrát zase '+(j?'jako '+j:'na svůj účet'):'Půjčuju mobil hostovi';$('hf').textContent=v?'Host: ano':'Host: ne';
+  for(const i of['jl','stb','sts'])$(i).hidden=v;if(v)$('sta').hidden=true;}
+function hostPrepni(){const v=!hostuje();hostZmen(v);raketaRef=null;hostUkaz();if(code&&$('join').hidden)connect();} // za běhu se připojí znovu, číslo hráče zůstane
+for(const i of['hb','hf'])$(i).addEventListener('click',hostPrepni);
+setInterval(hostUkaz,5000);hostUkaz();
+
 // ── Přezdívka a statistiky (zůstávají uložené v tomhle mobilu) ──
-function posliProfil(){if(conn&&conn.open)try{conn.send({pr:{jm:Profil.jmeno(Profil.cti('jmeno','')),zv:Profil.cti('zvire',-1),st:Profil.cti('stat',{})}});}catch(e){}}
+function posliProfil(){if(conn&&conn.open)try{conn.send({pr:hostuje()?{jm:'',zv:-1,st:{}}:{jm:Profil.jmeno(Profil.cti('jmeno','')),zv:Profil.cti('zvire',-1),st:Profil.cti('stat',{})}});}catch(e){}}
 function prezdivka(v){v=Profil.jmeno(v);if(v===Profil.cti('jmeno','')&&v===jnByl)return;Profil.pis('jmeno',v);$('jm').value=$('jm2').value=v;posliProfil();}
 $('jm').value=$('jm2').value=Profil.jmeno(Profil.cti('jmeno',''));
 for(const i of['jm','jm2'])$(i).addEventListener('change',()=>prezdivka($(i).value));
@@ -329,15 +337,15 @@ function connect(){
   retry=setTimeout(again,9000);
   p.on('open',()=>{
     if(p!==peer)return;
-    const c=conn=p.connect('rvacka-cz-'+code,{serialization:'json',metadata:{id:me,kdo:Profil.ja()}});
+    const c=conn=p.connect('rvacka-cz-'+code,{serialization:'json',metadata:{id:me,kdo:hostuje()?'':Profil.ja()}});
     c.on('open',()=>{if(c!==conn)return;clearTimeout(retry);live=true;seen=Date.now();num={};full=[];document.body.classList.remove('lost');posliProfil();send();show();});
     c.on('data',d=>{if(c!==conn||!d)return;seen=Date.now();
       if(d.s)return game(g=>g.show(d.s,Object.values(num).map(n=>n-1),loud));
       if(d.vj!==undefined){vejce=Array.isArray(d.vj)?d.vj:0;teloPrah=1.7;raketa();return;}
       if(d.sv!==undefined){svetlo=d.sv;teloPrah=3.4;raketa();return;}
       if(d.jn!==undefined){obsazene(typeof d.jn==='string'?d.jn.slice(0,10):'');return;}
-      if(Number.isInteger(d.zv)){Profil.pis('zvire',d.zv);return;} // zvířátko, které si hráč naposledy vybral
-      if(d.st){if(Profil.idOk(d.z)){const s=Profil.cti('stat',{});s[d.z]=Profil.cast(d.st);Profil.pis('stat',s);if(!$('sta').hidden)statistiky();}return;}
+      if(Number.isInteger(d.zv)){if(!hostuje())Profil.pis('zvire',d.zv);return;} // zvířátko, které si hráč naposledy vybral
+      if(d.st){if(!hostuje()&&Profil.idOk(d.z)){const s=Profil.cti('stat',{});s[d.z]=Profil.cast(d.st);Profil.pis('stat',s);if(!$('sta').hidden)statistiky();}return;}
       if(d.n){doma=typeof d.u==='string'?d.u.slice(0,40):'';if(/^[a-z]+\.html$/.test(d.g||''))soubor=d.g;document.body.classList.toggle('kriz',!!d.kr);const bylo=mv;mv=d.mv|0;na=d.na===undefined?-1:d.na;if(!Array.isArray(na)){vejce=null;svetlo=-1;}if(tren&&!d.tr)pohybKalibruj(false);tren=!!d.tr;
         if(bylo!==mv&&fsOn()&&screen.orientation&&screen.orientation.lock)screen.orientation.lock(mv?'portrait':'landscape').catch(()=>{}); // mává se s mobilem na výšku
         mavani();if(d.la){$('la').textContent=d.la;$('lb').textContent=d.lb;}num=d.n;full=d.full||[];show();}
@@ -358,7 +366,7 @@ document.addEventListener('visibilitychange',()=>{fingers.clear();update();if(!d
 $('join').addEventListener('submit',e=>{
   e.preventDefault();const v=$('code').value.replace(/\D/g,'');
   if(v.length!==6){$('msg').textContent='Kód má šest číslic.';return;}
-  prezdivka($('jm').value);code=v;$('join').hidden=true;$('code').blur();connect();screenOn();
+  if(!hostuje())prezdivka($('jm').value);code=v;$('join').hidden=true;$('code').blur();connect();screenOn();
   pohybPovol();naCelou();
 });
 show();
